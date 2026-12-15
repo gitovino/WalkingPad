@@ -122,8 +122,8 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     </div>
     <div class="top-actions">
       <button id="themeToggle" type="button" aria-label="Wissel licht of donker thema" title="Wissel licht/donker thema">☾</button>
-      <button id="float">Zwevend</button>
-      <button id="connect" class="primary">Verbinden</button>
+      <button id="float" type="button">Zwevend</button>
+      <button id="connect" type="button" class="primary">Verbinden</button>
     </div>
   </div>
 
@@ -143,13 +143,13 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
 
     <section class="card">
       <div class="row" role="group" aria-label="Modus">
-        <button id="modeStandby" class="mode-btn" disabled>Standby</button>
-        <button id="modeManual" class="mode-btn active" disabled>Handmatig</button>
-        <button id="modeAuto" class="mode-btn" disabled>Automatisch</button>
+        <button id="modeStandby" type="button" class="mode-btn" disabled>Standby</button>
+        <button id="modeManual" type="button" class="mode-btn active" disabled>Handmatig</button>
+        <button id="modeAuto" type="button" class="mode-btn" disabled>Automatisch</button>
       </div>
       <div class="row">
-        <button id="start" disabled>Start band</button>
-        <button id="stop" class="stop" disabled>Stop band</button>
+        <button id="start" type="button" disabled>Start band</button>
+        <button id="stop" type="button" class="stop" disabled>Stop band</button>
       </div>
 
       <div class="step-row">
@@ -161,9 +161,9 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       </div>
 
       <div class="speedrow">
-        <button id="minus" disabled aria-label="Langzamer">−</button>
+        <button id="minus" type="button" disabled aria-label="Langzamer">−</button>
         <input id="slider" type="range" min="0.5" max="6" step="0.5" value="2" disabled aria-label="Snelheid">
-        <button id="plus" disabled aria-label="Sneller">+</button>
+        <button id="plus" type="button" disabled aria-label="Sneller">+</button>
       </div>
 
       <div id="presets" class="presets-grid" aria-label="Standaard snelheden"></div>
@@ -172,11 +172,9 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <p id="info"></p>
       <p id="err" role="alert"></p>
     </section>
-
   </div>
 
   <div class="col-right">
-  <!-- Live grafiek (pas actief bij openklappen) -->
   <details id="chartSection" class="section extra">
     <summary>Live grafiek</summary>
     <div style="display:grid;gap:8px">
@@ -185,7 +183,6 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     </div>
   </details>
 
-  <!-- 3D meewandelweergave (pas actief bij openklappen) -->
   <details id="sceneSection" class="section extra">
     <summary>3D wandeling</summary>
     <div style="display:grid;gap:10px">
@@ -206,7 +203,6 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     </div>
   </details>
 
-  <!-- Automatisch stoppen (Auto-stop doelen) -->
   <details class="section extra" open>
     <summary>Automatisch stoppen bij doel</summary>
     <div style="display:grid;gap:10px">
@@ -232,7 +228,6 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     </div>
   </details>
 
-  <!-- Voorkeuren van de loopband -->
   <details class="section extra">
     <summary>Voorkeuren &amp; Doel op apparaat</summary>
     <div style="display:grid;gap:10px">
@@ -296,19 +291,18 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       </div>
       <div class="row">
         <input id="prefHwTargetVal" type="number" min="0" max="65535" placeholder="Doelwaarde (bijv. 30)" disabled>
-        <button id="savePrefs" class="primary" disabled>Voorkeuren toepassen</button>
+        <button id="savePrefs" type="button" class="primary" disabled>Voorkeuren toepassen</button>
       </div>
       <p class="hint">Vereist ondersteuning voor het KingSmith-protocol (0xFE00) op je loopband.</p>
     </div>
   </details>
 
-  <!-- Huidige staat & Laatst opgeslagen sessie -->
   <details class="section extra">
     <summary>Status &amp; Laatst opgeslagen sessie</summary>
     <div style="display:grid;gap:10px">
       <div class="row">
-        <button id="askCurState" disabled>Huidige staat opvragen</button>
-        <button id="askLastState" disabled>Laatst opgeslagen sessie</button>
+        <button id="askCurState" type="button" disabled>Huidige staat opvragen</button>
+        <button id="askLastState" type="button" disabled>Laatst opgeslagen sessie</button>
       </div>
       <div id="lastSessionBox" class="last-box" style="display:none">
         <div><span class="hint">Laatste tijd</span><br><b id="lastTime">–</b></div>
@@ -361,6 +355,7 @@ window.addEventListener("error", e => {
   if(el) el.textContent = "Scriptfout: " + e.message;
   if(lg) lg.textContent += "JS FOUT: " + e.message + " (regel " + e.lineno + ")\n";
 });
+
 // Bluetooth UUID's: Standaard FTMS + KingSmith WalkingPad WiLink (FE00)
 const FTMS = 0x1826, TM_DATA = 0x2ACD, CTRL = 0x2AD9, RANGE = 0x2AD4;
 const KS_SVC = 0xFE00, KS_NOTIFY = 0xFE01, KS_WRITE = 0xFE02;
@@ -379,13 +374,16 @@ let manualDisconnect = false;
 let reconnectTimer = null;
 let reconnectAttempt = 0;
 
+let chartOpen = false;
+let sceneOpen = false;
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = a => Array.from(a).map(b => b.toString(16).padStart(2,'0')).join(' ');
 const bytes = v => new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
 
-function log(msg){ const p=$('log'); p.textContent += msg + "\n"; p.scrollTop = p.scrollHeight; }
-function showErr(msg){ $('err').textContent = msg || ""; }
-function showInfo(msg){ $('info').textContent = msg || ""; }
+function log(msg){ const p=$('log'); if(!p) return; p.textContent += msg + "\n"; p.scrollTop = p.scrollHeight; }
+function showErr(msg){ const el=$('err'); if(el) el.textContent = msg || ""; }
+function showInfo(msg){ const el=$('info'); if(el) el.textContent = msg || ""; }
 
 function setEnabled(on){
   ['start','stop','minus','plus','slider','modeStandby','modeManual','modeAuto',
@@ -398,7 +396,7 @@ function setEnabled(on){
 }
 
 // --- Commandowachtrij met rustpauze (pacing) & voorrang voor STOP ---
-const CMD_GAP_MS = 160; // voorkomt dat de WalkingPad-controller overspoeld raakt
+const CMD_GAP_MS = 160;
 let pendingSpeedTimer = null;
 let queuedSpeedValue = null;
 let stopRequested = false;
@@ -431,7 +429,6 @@ function enqueueFtms(arr, urgent = false){
   return queue;
 }
 
-// KingSmith frame opbouwen met checksum: cmd[-2] = sum(cmd[1:-2]) % 256, afgesloten met 0xFD
 function buildKsFrame(payload){
   const frame = new Uint8Array(payload.length + 2);
   frame.set(payload, 0);
@@ -457,10 +454,9 @@ function enqueueKs(payload, urgent = false){
   return queue;
 }
 
-// --- Acties (abstractie over KS & FTMS) ---
 const requestFtmsControl = () => enqueueFtms([0x00]);
 
-async function setMode(mode){ // 0 = Auto, 1 = Handmatig, 2 = Standby
+async function setMode(mode){
   if(mode !== 2) stopRequested = false;
   currentMode = mode;
   updateModeUI(mode);
@@ -490,7 +486,6 @@ async function startBelt(){
 }
 
 async function stopBelt(reason = ""){
-  // Annuleer wachtende snelheidscommando's en geef STOP voorrang
   clearTimeout(pendingSpeedTimer);
   pendingSpeedTimer = null;
   queuedSpeedValue = null;
@@ -517,7 +512,6 @@ function setSpeed(v, immediate = false){
     flushPendingSpeed();
     return queue;
   }
-  // Bundel snelle klikken/schuiven tot één commando na korte rust (180ms)
   pendingSpeedTimer = setTimeout(flushPendingSpeed, 180);
   return queue;
 }
@@ -528,7 +522,6 @@ const askCurrentState = () => {
 };
 const askLastState = () => ksWrite ? enqueueKs([0xF7, 0xA7, 0xAA]) : Promise.resolve();
 
-// --- Voorkeuren wegschrijven (KingSmith 0xF7 0xA6) ---
 async function applyPreferences(){
   if(!ksWrite){ showErr("Voorkeuren vereisen het WalkingPad (0xFE00) protocol."); return; }
   showErr("");
@@ -542,7 +535,6 @@ async function applyPreferences(){
   const tgtType  = parseInt($('prefHwTargetType').value, 10);
   const tgtVal   = parseInt($('prefHwTargetVal').value || 0, 10);
 
-  // Pas direct UI-limieten aan
   maxS = maxSpd / 10;
   $('slider').max = maxS;
   updateTarget(Math.min(target, maxS));
@@ -551,21 +543,19 @@ async function applyPreferences(){
   $('speedUnit').textContent = unitLabel + "/u";
   $('targetUnit').textContent = unitLabel + "/u";
 
-  // Stuur afzonderlijke voorkeur-subcommando's
-  await sendKs([0xF7, 0xA6, 0x01, maxSpd]);       // Max snelheid
-  await sendKs([0xF7, 0xA6, 0x02, startSpd]);     // Startsnelheid
-  await sendKs([0xF7, 0xA6, 0x03, startTyp]);     // Starttype (intelli)
-  await sendKs([0xF7, 0xA6, 0x04, sens]);         // Gevoeligheid auto
-  await sendKs([0xF7, 0xA6, 0x05, disp]);         // Display
-  await sendKs([0xF7, 0xA6, 0x06, lock]);         // Kinderslot
-  await sendKs([0xF7, 0xA6, 0x07, units]);        // Eenheden (0=km, 1=mi)
+  await enqueueKs([0xF7, 0xA6, 0x01, maxSpd]);
+  await enqueueKs([0xF7, 0xA6, 0x02, startSpd]);
+  await enqueueKs([0xF7, 0xA6, 0x03, startTyp]);
+  await enqueueKs([0xF7, 0xA6, 0x04, sens]);
+  await enqueueKs([0xF7, 0xA6, 0x05, disp]);
+  await enqueueKs([0xF7, 0xA6, 0x06, lock]);
+  await enqueueKs([0xF7, 0xA6, 0x07, units]);
   if(tgtType > 0 && tgtVal > 0){
-    await sendKs([0xF7, 0xA6, 0x08, tgtType, (tgtVal >> 8) & 0xFF, tgtVal & 0xFF]);
+    await enqueueKs([0xF7, 0xA6, 0x08, tgtType, (tgtVal >> 8) & 0xFF, tgtVal & 0xFF]);
   }
   showInfo("Voorkeuren verstuurd naar de WalkingPad.");
 }
 
-// --- Auto-stop bewaking (Tijd, Calorieën, Stappen) ---
 function updateAutoStopLabel(){
   const m = parseInt($('stopTimeMin').value || 0, 10);
   const c = parseInt($('stopKcal').value || 0, 10);
@@ -604,7 +594,6 @@ function checkAutoStop(){
   }
 }
 
-// --- Data parsers ---
 function updateModeUI(mode){
   const names = { 0: "Automatisch", 1: "Handmatig", 2: "Standby" };
   $('modeBadge').textContent = names[mode] || "Actief";
@@ -624,7 +613,6 @@ function renderStats(){
   if(chartOpen){ recordSpeedSample(); drawSpeedChart(); }
 }
 
-// Standaard FTMS parser + extra trailing bytes (stappen/energie bij KingSmith FTMS)
 function parseFtmsTreadmill(dv){
   try{
     const f = dv.getUint16(0, true); let o = 2;
@@ -673,7 +661,6 @@ function parseFtmsTreadmill(dv){
   }catch(e){ log("FTMS parseerfout: " + e.message); }
 }
 
-// KingSmith WalkingPad parser (0xF8 0xA2 = huidige status, 0xF8 0xA7 = laatste sessie)
 function parseKsMessage(d){
   log("KS ← " + hex(d));
   if(d.length < 5 || d[0] !== 0xF8) return;
@@ -700,7 +687,6 @@ function parseKsMessage(d){
   }
 }
 
-// --- Verbinding maken & Automatisch herverbinden ---
 async function setupGattConnection(targetDevice){
   device = targetDevice;
   if(!device._hasDisconnectListener){
@@ -711,7 +697,6 @@ async function setupGattConnection(targetDevice){
   $('status').textContent = "Verbinden met " + (device.name || "apparaat") + "…";
   const server = await device.gatt.connect();
 
-  // 1. Probeer KingSmith WiLink service (0xFE00)
   try{
     const ksSvc = await server.getPrimaryService(KS_SVC);
     ksWrite  = await ksSvc.getCharacteristic(KS_WRITE);
@@ -723,7 +708,6 @@ async function setupGattConnection(targetDevice){
     pollTimer = setInterval(() => { if(ksWrite && !stopRequested) askCurrentState(); }, 1500);
   }catch(e){ log("Geen 0xFE00 service gevonden (" + e.message + ")"); }
 
-  // 2. Probeer standaard FTMS service (0x1826)
   try{
     const svc = await server.getPrimaryService(FTMS);
     try{
@@ -828,7 +812,6 @@ function onDisconnect(){
   }
 }
 
-// Bij laden van de pagina: probeer eerder gekoppelde WalkingPad automatisch te verbinden
 async function autoConnectKnownDevice(){
   if(!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
   try{
@@ -855,7 +838,6 @@ $('connect').onclick = () => {
   }
 };
 
-// --- UI & Besturing ---
 function renderPresetButtons(){
   const box = $('presets');
   if(!box) return;
@@ -902,11 +884,10 @@ $('savePrefs').onclick   = () => applyPreferences();
 $('askCurState').onclick = () => askCurrentState();
 $('askLastState').onclick= () => askLastState();
 
-// Snelkeuzeknoppen bij opstarten meteen tekenen & automatisch verbinden starten
 renderPresetButtons();
 autoConnectKnownDevice();
 
-// Sneltoetsen (aanpasbaar, uit te zetten & opgeslagen in localStorage)
+// --- Sneltoetsen ---
 const DEFAULT_SHORTCUTS = {
   enabled: false,
   faster: 'ArrowUp',
@@ -955,12 +936,7 @@ function renderShortcutUI(){
   const summary = document.getElementById('shortcutSummary');
   if(cb) cb.checked = !!shortcutCfg.enabled;
 
-  const map = {
-    faster: 'kbFaster',
-    slower: 'kbSlower',
-    start: 'kbStart',
-    stop: 'kbStop'
-  };
+  const map = { faster: 'kbFaster', slower: 'kbSlower', start: 'kbStart', stop: 'kbStop' };
   Object.entries(map).forEach(([action, btnId]) => {
     const btn = document.getElementById(btnId);
     if(!btn) return;
@@ -997,7 +973,6 @@ function matchesConfiguredKey(e, boundKey){
 }
 
 const onKey = e => {
-  // Toetsvastlegging voor aanpasbare sneltoets
   if(listeningAction){
     e.preventDefault();
     e.stopPropagation();
@@ -1006,61 +981,6 @@ const onKey = e => {
       renderShortcutUI();
       return;
     }
-
-// Thema (licht ☀ of donker ☾, met automatische systeemdetectie bij eerste bezoek)
-const THEME_STORAGE_KEY = 'walkingpad_theme_v1';
-function getSystemDark(){
-  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-}
-function isDarkModeActive(mode){
-  if(mode === 'dark') return true;
-  if(mode === 'light') return false;
-  return getSystemDark();
-}
-function applyThemeMode(mode){
-  const root = document.documentElement;
-  const dark = isDarkModeActive(mode);
-  if(mode === 'dark' || mode === 'light'){
-    root.setAttribute('data-theme', mode);
-  } else {
-    root.removeAttribute('data-theme');
-  }
-  const btn = document.getElementById('themeToggle');
-  if(btn){
-    // In donker thema toon je een zonnetje (☀) om naar licht te schakelen; in licht thema een maandje (☾) voor donker
-    btn.textContent = dark ? '☀' : '☾';
-    btn.dataset.mode = mode;
-    btn.dataset.dark = dark ? '1' : '0';
-    btn.setAttribute('aria-label', dark ? 'Schakel naar licht thema' : 'Schakel naar donker thema');
-    btn.setAttribute('title', dark ? 'Licht thema (zon)' : 'Donker thema (maan)');
-  }
-  if(pipDoc && pipDoc.documentElement){
-    if(mode === 'dark' || mode === 'light') pipDoc.documentElement.setAttribute('data-theme', mode);
-    else pipDoc.documentElement.removeAttribute('data-theme');
-  }
-  if(chartOpen) drawSpeedChart();
-}
-let savedTheme = 'system';
-try{ savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'system'; }catch(_){}
-applyThemeMode(savedTheme);
-
-const themeBtn = document.getElementById('themeToggle');
-if(themeBtn){
-  themeBtn.addEventListener('click', () => {
-    const currentlyDark = themeBtn.dataset.dark === '1';
-    const nextMode = currentlyDark ? 'light' : 'dark';
-    savedTheme = nextMode;
-    try{ localStorage.setItem(THEME_STORAGE_KEY, nextMode); }catch(_){}
-    applyThemeMode(nextMode);
-  });
-}
-if(window.matchMedia){
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if(savedTheme !== 'light' && savedTheme !== 'dark') applyThemeMode('system');
-  });
-}
-
-window.addEventListener('resize', () => { if(chartOpen) drawSpeedChart(); if(sceneOpen) resizeThreeScene(); });
     if(['Shift','Control','Alt','Meta'].includes(e.key)) return;
     const chosenKey = (e.key === ' ' || e.code === 'Space') ? ' ' : e.key;
     shortcutCfg[listeningAction] = chosenKey;
@@ -1129,17 +1049,114 @@ if(resetShortcutsBtn){
 
 renderShortcutUI();
 
-function resizeThreeScene(){
-  const container = document.getElementById('sceneContainer');
-  if(!threeRenderer || !threeCamera || !container) return;
-  const w = Math.max(200, container.clientWidth || 360);
-  const h = Math.max(120, container.clientHeight || 155);
-  threeCamera.aspect = w / h;
-  threeCamera.updateProjectionMatrix();
-  threeRenderer.setSize(w, h);
+// --- Thema (Licht ☀ / Donker ☾ / Auto A) ---
+const THEME_STORAGE_KEY = 'walkingpad_theme_v1';
+function getSystemDark(){
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function isDarkModeActive(mode){
+  if(mode === 'dark') return true;
+  if(mode === 'light') return false;
+  return getSystemDark();
+}
+function applyThemeMode(mode){
+  const validMode = (mode === 'dark' || mode === 'light') ? mode : 'auto';
+  const root = document.documentElement;
+  const dark = isDarkModeActive(validMode);
+  if(validMode === 'dark' || validMode === 'light'){
+    root.setAttribute('data-theme', validMode);
+  } else {
+    root.removeAttribute('data-theme');
+  }
+  const btn = document.getElementById('themeToggle');
+  if(btn){
+    const sysLabel = dark ? 'donker' : 'licht';
+    btn.textContent = validMode === 'auto' ? 'A' : (dark ? '☀' : '☾');
+    btn.dataset.mode = validMode;
+    btn.dataset.dark = dark ? '1' : '0';
+    if(validMode === 'auto'){
+      btn.setAttribute('aria-label', `Thema: Auto (nu ${sysLabel}) — klik voor licht thema`);
+      btn.setAttribute('title', `Auto (${sysLabel} volgens systeem) • Klik: Licht`);
+    } else if(validMode === 'light'){
+      btn.setAttribute('aria-label', 'Thema: Licht — klik voor donker thema');
+      btn.setAttribute('title', 'Licht thema • Klik: Donker');
+    } else {
+      btn.setAttribute('aria-label', 'Thema: Donker — klik voor automatisch thema');
+      btn.setAttribute('title', 'Donker thema • Klik: Auto');
+    }
+  }
+  if(pipDoc && pipDoc.documentElement){
+    if(validMode === 'dark' || validMode === 'light') pipDoc.documentElement.setAttribute('data-theme', validMode);
+    else pipDoc.documentElement.removeAttribute('data-theme');
+  }
+  if(chartOpen) drawSpeedChart();
+}
+let savedTheme = 'auto';
+try{
+  const rawTheme = 'auto';
+  savedTheme = (rawTheme === 'dark' || rawTheme === 'light') ? rawTheme : 'auto';
+}catch(_){}
+applyThemeMode(savedTheme);
+
+const themeBtn = document.getElementById('themeToggle');
+if(themeBtn){
+  themeBtn.addEventListener('click', () => {
+    const curMode = themeBtn.dataset.mode || 'auto';
+    const nextMode = curMode === 'auto' ? 'light' : (curMode === 'light' ? 'dark' : 'auto');
+    savedTheme = nextMode;
+    try{ localStorage.setItem(THEME_STORAGE_KEY, nextMode); }catch(_){}
+    applyThemeMode(nextMode);
+  });
+}
+if(window.matchMedia){
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if(savedTheme === 'auto') applyThemeMode('auto');
+  });
 }
 
-// Zwevend venster (Picture-in-Picture)
+window.addEventListener('resize', () => { if(chartOpen) drawSpeedChart(); if(sceneOpen) resizeThreeScene(); });
+
+// --- Zwevend venster (1 kolom, inclusief 3D wandeling & schoon terugzetten) ---
+function getActiveVizWin(){
+  return (pipDoc && pipDoc.defaultView) ? pipDoc.defaultView : window;
+}
+
+function rebuildThreeRenderer(){
+  if(threeAnimId){ cancelAnimationFrame(threeAnimId); threeAnimId = null; }
+  if(threeRenderer){
+    try{ threeRenderer.dispose(); }catch(_){}
+    if(threeRenderer.domElement && threeRenderer.domElement.parentNode){
+      threeRenderer.domElement.parentNode.removeChild(threeRenderer.domElement);
+    }
+  }
+  threeRenderer = null;
+  threeScene = null;
+  threeCamera = null;
+  sceneryGroup = null;
+  pathSegments = [];
+  propsList = [];
+  cloudsList = [];
+  if(sceneOpen){
+    const vizWin = getActiveVizWin();
+    vizWin.requestAnimationFrame(() => {
+      if(sceneOpen) startScene();
+    });
+  }
+}
+
+function resizeThreeScene(){
+  const container = $('sceneContainer');
+  if(!threeRenderer || !threeCamera || !container) return;
+  const rect = container.getBoundingClientRect();
+  const w = Math.max(220, Math.round(rect.width || container.clientWidth || 380));
+  const h = Math.max(140, Math.round(rect.height || container.clientHeight || 165));
+  const vizWin = getActiveVizWin();
+  threeRenderer.setPixelRatio(Math.min(vizWin.devicePixelRatio || window.devicePixelRatio || 1, 2));
+  threeCamera.aspect = w / h;
+  threeCamera.updateProjectionMatrix();
+  threeRenderer.setSize(w, h, false);
+}
+
 $('float').onclick = async () => {
   if(!('documentPictureInPicture' in window)){ showErr("Zwevend venster werkt alleen in Chrome of Edge (116+)."); return; }
   if(pipDoc) return;
@@ -1185,12 +1202,7 @@ $('float').onclick = async () => {
 
     pipDoc = pip.document;
     pip.document.addEventListener('keydown', onKey);
-    requestAnimationFrame(() => {
-      resizeThreeScene();
-      if(sceneOpen && threeRenderer && threeScene && threeCamera){
-        threeRenderer.render(threeScene, threeCamera);
-      }
-    });
+    if(sceneOpen) rebuildThreeRenderer();
 
     pip.addEventListener('pagehide', () => {
       pipDoc = null;
@@ -1212,17 +1224,12 @@ $('float').onclick = async () => {
         sceneSlot.remove();
       }
       renderPresetButtons();
-      requestAnimationFrame(() => {
-        resizeThreeScene();
-        if(sceneOpen && threeRenderer && threeScene && threeCamera){
-          threeRenderer.render(threeScene, threeCamera);
-        }
-      });
+      if(sceneOpen) rebuildThreeRenderer();
     });
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
 
-// --- Live grafiek & realistische 3D meewandelweergave (alleen actief wanneer opengeklapt) ---
+// --- Live grafiek & 3D meewandelweergave ---
 let speedHistory = [];
 let lastChartSampleTime = 0;
 let chartTimer = null;
@@ -1308,7 +1315,6 @@ function drawSpeedChart(){
   ctx.restore();
 }
 
-// Procedurele texturen voor meer diepte en realisme zonder externe afbeeldingsbestanden
 function makeNoiseTexture(baseHex, grainHex, repeatX, repeatY, seed = 1){
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
@@ -1324,7 +1330,7 @@ function makeNoiseTexture(baseHex, grainHex, repeatX, repeatY, seed = 1){
     const y = rand() * 256;
     const r = 0.6 + rand() * 2.2;
     ctx.fillStyle = grainHex;
-    ctx.globalAlpha = 0.06 + rand() * 0.14;
+    ctx.globalAlpha = 0.08 + rand() * 0.15;
     ctx.fillRect(x, y, r, r);
   }
   ctx.globalAlpha = 1;
@@ -1341,29 +1347,27 @@ function makeRoadTexture(theme){
   c.width = 256; c.height = 512;
   const ctx = c.getContext('2d');
   if(theme === 'city'){
-    ctx.fillStyle = '#2d333b';
+    ctx.fillStyle = '#333b45';
     ctx.fillRect(0, 0, 256, 512);
-    // Stadsweg met zij-stoepranden en subtiele belijning
-    ctx.fillStyle = '#5c6672';
+    ctx.fillStyle = '#6c7785';
     ctx.fillRect(0, 0, 18, 512);
     ctx.fillRect(238, 0, 18, 512);
-    ctx.fillStyle = '#d8dee4';
+    ctx.fillStyle = '#f2d06b';
     for(let y = 24; y < 512; y += 96){
       ctx.fillRect(125, y, 6, 44);
     }
   } else if(theme === 'forest'){
-    ctx.fillStyle = '#6c563f';
+    ctx.fillStyle = '#7a5c3e';
     ctx.fillRect(0, 0, 256, 512);
   } else {
-    // Bergpad met grind & keien
-    ctx.fillStyle = '#8b7b66';
+    ctx.fillStyle = '#9c8668';
     ctx.fillRect(0, 0, 256, 512);
   }
 
   for(let i = 0; i < 4200; i++){
     const x = (i * 73) % 256;
     const y = (i * 137) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.14)';
     ctx.fillRect(x, y, 2, 2);
   }
 
@@ -1379,21 +1383,20 @@ function makeBuildingFacadeTexture(seed){
   const c = document.createElement('canvas');
   c.width = 256; c.height = 512;
   const ctx = c.getContext('2d');
-  const palettes = ['#394654', '#46525e', '#323c48', '#4f5a65'];
+  const palettes = ['#47627c', '#6a5648', '#3e635b', '#6d5e7a'];
   ctx.fillStyle = palettes[seed % palettes.length];
   ctx.fillRect(0, 0, 256, 512);
 
-  // Ramen in rijen en kolommen
   const cols = 4, rows = 8;
   const padX = 22, gapX = 56, padY = 24, gapY = 58;
   for(let r = 0; r < rows; r++){
     for(let col = 0; col < cols; col++){
       const x = padX + col * gapX;
       const y = padY + r * gapY;
-      const lit = ((r * 5 + col * 3 + seed) % 7) === 0;
-      ctx.fillStyle = lit ? '#f5d78e' : '#1b242d';
+      const lit = ((r * 5 + col * 3 + seed) % 5) === 0;
+      ctx.fillStyle = lit ? '#ffe082' : '#1f2d3a';
       ctx.fillRect(x, y, 24, 32);
-      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, 24, 32);
     }
@@ -1407,18 +1410,18 @@ function makeBuildingFacadeTexture(seed){
 
 function createRealisticTree(seed){
   const group = new THREE.Group();
-  const barkTex = makeNoiseTexture('#573c26', '#2e1d10', 1, 3, seed + 11);
-  const leafTex = makeNoiseTexture('#2f6b3c', '#1c4425', 2, 2, seed + 29);
+  const barkTex = makeNoiseTexture('#6b4628', '#382210', 1, 3, seed + 11);
+  const leafTex = makeNoiseTexture('#378742', '#1f5927', 2, 2, seed + 29);
 
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(0.11, 0.2, 1.5, 9),
-    new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 })
   );
   trunk.position.y = 0.75;
   trunk.castShadow = true;
   group.add(trunk);
 
-  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.78 });
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.75 });
   const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), leafMat);
   c1.position.set(0, 2.0, 0);
   c1.scale.set(1.05, 0.85, 1.05);
@@ -1471,9 +1474,9 @@ function createMountainPeak(height, radius, seed){
   const pos = geom.attributes.position;
   const colors = new Float32Array(pos.count * 3);
 
-  const cGrass = new THREE.Color('#4c6b3c');
-  const cRock  = new THREE.Color('#667380');
-  const cSnow  = new THREE.Color('#eef4f8');
+  const cGrass = new THREE.Color('#4f8a43');
+  const cRock  = new THREE.Color('#8c7b6b');
+  const cSnow  = new THREE.Color('#f7fbff');
   const tmpCol = new THREE.Color();
 
   for(let i = 0; i < pos.count; i++){
@@ -1481,26 +1484,22 @@ function createMountainPeak(height, radius, seed){
     let y = pos.getY(i);
     let z = pos.getZ(i);
 
-    // Normaliseer hoogte van 0 (voet) tot 1 (top)
     const hNorm = Math.max(0, Math.min(1, (y + height / 2) / height));
     const n1 = fbm2D(x * 0.22 + seed * 3.1, z * 0.22 - seed * 1.7, seed);
     const n2 = fbm2D(x * 0.55 - seed * 2.3, z * 0.55 + seed * 4.2, seed + 41);
 
-    // Organische vervorming van de flanken, minder extreem aan de voet zodat het stevig in de grond staat
     const radialScale = 1 + ((n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22) * (1 - hNorm * 0.35);
     x *= radialScale;
     z *= radialScale;
 
-    // Licht golvende kamhoogte en subtiele richels
     const ridgeOffset = ((n1 - 0.5) * 1.4 + (n2 - 0.5) * 0.6) * hNorm * (1 - hNorm * 0.65);
     y += ridgeOffset;
 
     pos.setXYZ(i, x, y, z);
 
-    // Kleurovergang op basis van hoogte + ruis
-    const snowLine = 0.72 + (n2 - 0.5) * 0.14;
-    const rockLine = 0.24 + (n1 - 0.5) * 0.14;
-    if(height > 8.5 && hNorm > snowLine){
+    const snowLine = 0.68 + (n2 - 0.5) * 0.14;
+    const rockLine = 0.22 + (n1 - 0.5) * 0.14;
+    if(height > 8.0 && hNorm > snowLine){
       const t = Math.min(1, (hNorm - snowLine) / 0.14);
       tmpCol.copy(cRock).lerp(cSnow, t);
     } else if(hNorm > rockLine){
@@ -1509,7 +1508,7 @@ function createMountainPeak(height, radius, seed){
     } else {
       tmpCol.copy(cGrass);
     }
-    const shade = 0.88 + n2 * 0.24;
+    const shade = 0.9 + n2 * 0.22;
     colors[i * 3]     = Math.min(1, tmpCol.r * shade);
     colors[i * 3 + 1] = Math.min(1, tmpCol.g * shade);
     colors[i * 3 + 2] = Math.min(1, tmpCol.b * shade);
@@ -1518,13 +1517,13 @@ function createMountainPeak(height, radius, seed){
   geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geom.computeVertexNormals();
 
-  const rockTex = makeNoiseTexture('#ffffff', '#cfd8df', 3, 3, seed + 5);
+  const rockTex = makeNoiseTexture('#ffffff', '#e2d8cc', 3, 3, seed + 5);
   const peakMesh = new THREE.Mesh(
     geom,
     new THREE.MeshStandardMaterial({
       map: rockTex,
       vertexColors: true,
-      roughness: 0.9,
+      roughness: 0.85,
       metalness: 0.02
     })
   );
@@ -1546,15 +1545,14 @@ function createNaturalRock(baseRadius, seed){
     const factor = 0.72 + n * 0.55;
     x *= factor;
     z *= factor;
-    // Iets plattere onderkant en hoekiger bovenkant
     y = y < 0 ? y * 0.55 : y * (0.68 + n * 0.45);
     pos.setXYZ(i, x, y, z);
   }
   geom.computeVertexNormals();
-  const rockTex = makeNoiseTexture('#7c766e', '#47423c', 2, 2, seed + 15);
+  const rockTex = makeNoiseTexture('#968878', '#5e5347', 2, 2, seed + 15);
   const mesh = new THREE.Mesh(
     geom,
-    new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.92 })
+    new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.88 })
   );
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -1565,20 +1563,20 @@ function createStreetLamp(){
   const lamp = new THREE.Group();
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.06, 0.09, 3.6, 8),
-    new THREE.MeshStandardMaterial({ color: 0x242b33, metalness: 0.7, roughness: 0.35 })
+    new THREE.MeshStandardMaterial({ color: 0x2c3540, metalness: 0.65, roughness: 0.35 })
   );
   pole.position.y = 1.8;
   pole.castShadow = true;
 
   const arm = new THREE.Mesh(
     new THREE.BoxGeometry(0.75, 0.07, 0.07),
-    new THREE.MeshStandardMaterial({ color: 0x242b33, metalness: 0.7, roughness: 0.35 })
+    new THREE.MeshStandardMaterial({ color: 0x2c3540, metalness: 0.65, roughness: 0.35 })
   );
   arm.position.set(0.32, 3.58, 0);
 
   const bulb = new THREE.Mesh(
     new THREE.BoxGeometry(0.28, 0.08, 0.18),
-    new THREE.MeshStandardMaterial({ color: 0xffe8a3, emissive: 0xffd269, emissiveIntensity: 1.4 })
+    new THREE.MeshStandardMaterial({ color: 0xffe8a3, emissive: 0xffd269, emissiveIntensity: 1.5 })
   );
   bulb.position.set(0.58, 3.52, 0);
   lamp.add(pole, arm, bulb);
@@ -1598,28 +1596,26 @@ function buildScenery(theme){
   const isCity = theme === 'city';
   const isForest = theme === 'forest';
 
-  const skyColor = isCity ? 0x243040 : (isForest ? 0x99bfa6 : 0x9bc2de);
-  const fogColor = isCity ? 0x2a3748 : (isForest ? 0xa3c6af : 0xa9cce3);
-  const groundBase = isCity ? '#2b3139' : (isForest ? '#2e4e2d' : '#4a6b3d');
-  const groundGrain = isCity ? '#11151a' : (isForest ? '#172b16' : '#2d4423');
+  const skyColor = isCity ? 0x2a3b4e : (isForest ? 0x8cc49e : 0x7ec0ee);
+  const fogColor = isCity ? 0x34495e : (isForest ? 0x9cd0ad : 0x9fd3f5);
+  const groundBase = isCity ? '#3c4654' : (isForest ? '#386e37' : '#588c44');
+  const groundGrain = isCity ? '#1d242e' : (isForest ? '#1d401c' : '#355c27');
 
   threeScene.background = new THREE.Color(skyColor);
-  threeScene.fog = new THREE.FogExp2(fogColor, isCity ? 0.024 : 0.018);
+  threeScene.fog = new THREE.FogExp2(fogColor, isCity ? 0.02 : 0.015);
 
-  // Grondvlak met textuur
   const groundTex = makeNoiseTexture(groundBase, groundGrain, 24, 28, isCity ? 1 : (isForest ? 2 : 3));
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(140, 140),
-    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.94 })
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.9 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.02, -45);
   ground.receiveShadow = true;
   sceneryGroup.add(ground);
 
-  // Wandelpad / weg met textuur
   const roadTex = makeRoadTexture(theme);
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.86 });
+  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
   for(let i = 0; i < 14; i++){
     const seg = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 5.2), roadMat);
     seg.position.set(0, 0.02, -i * 5.2);
@@ -1628,8 +1624,7 @@ function buildScenery(theme){
     pathSegments.push(seg);
   }
 
-  // Wolkenlaag hoog in de lucht
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.75 });
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.85 });
   for(let c = 0; c < 8; c++){
     const cloud = new THREE.Group();
     const p1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), cloudMat);
@@ -1643,7 +1638,6 @@ function buildScenery(theme){
     cloudsList.push(cloud);
   }
 
-  // Omgevingsobjecten langs beide zijden
   for(let i = 0; i < 24; i++){
     const side = i % 2 === 0 ? -1 : 1;
     const zPos = -i * 3.0 - 2;
@@ -1661,7 +1655,7 @@ function buildScenery(theme){
         const wallTex = makeBuildingFacadeTexture(i + 1);
         obj = new THREE.Mesh(
           new THREE.BoxGeometry(bw, bh, bd),
-          new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.65, metalness: 0.1 })
+          new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.65, metalness: 0.08 })
         );
         obj.position.set(side * (4.6 + (i % 3) * 0.6), bh / 2, zPos);
         obj.castShadow = true;
@@ -1669,10 +1663,9 @@ function buildScenery(theme){
       }
     } else if(isForest){
       if(i % 5 === 0){
-        // Bosbankje of varenstruik
         obj = new THREE.Mesh(
           new THREE.DodecahedronGeometry(0.65 + (i % 2) * 0.25, 1),
-          new THREE.MeshStandardMaterial({ color: 0x3b7d3e, roughness: 0.85 })
+          new THREE.MeshStandardMaterial({ color: 0x459c47, roughness: 0.82 })
         );
         obj.position.set(side * 2.35, 0.35, zPos);
       } else {
@@ -1682,7 +1675,6 @@ function buildScenery(theme){
         obj.position.set(side * (2.9 + ((i * 1.7) % 6.5)), 0, zPos);
       }
     } else {
-      // Berglandschap met gelaagde bergtoppen + rotsen langs het pad
       if(i % 3 === 0){
         const mh = 7.5 + ((i * 7) % 9);
         const mr = 5.5 + (i % 3) * 2.2;
@@ -1703,24 +1695,24 @@ function buildScenery(theme){
 
 async function initThreeScene(){
   if(threeRenderer) return;
-  const container = document.getElementById('sceneContainer');
+  const container = $('sceneContainer');
   if(!container) return;
 
   try{
     const THREE_MOD = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
     window.THREE = THREE_MOD;
-    const w = Math.max(240, container.clientWidth || 440);
-    const h = Math.max(160, container.clientHeight || 230);
+    const rect = container.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width || container.clientWidth || 440));
+    const h = Math.max(150, Math.round(rect.height || container.clientHeight || 230));
 
     threeScene = new THREE.Scene();
     threeCamera = new THREE.PerspectiveCamera(62, w / h, 0.1, 140);
     threeCamera.position.set(0, 1.65, 2);
 
-    // Realistischer lichtplan: lucht/grond-hemisphere + zonlicht met schaduwen
-    const hemi = new THREE.HemisphereLight(0xdbeeff, 0x475548, 0.95);
+    const hemi = new THREE.HemisphereLight(0xe6f4ff, 0x566b52, 1.15);
     threeScene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff5e0, 1.35);
+    const sun = new THREE.DirectionalLight(0xfff7e6, 1.5);
     sun.position.set(10, 18, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 1024;
@@ -1735,22 +1727,22 @@ async function initThreeScene(){
     threeScene.add(sun);
 
     threeRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-    threeRenderer.setSize(w, h);
-    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const vizWin = getActiveVizWin();
+    threeRenderer.setPixelRatio(Math.min(vizWin.devicePixelRatio || window.devicePixelRatio || 1, 2));
+    threeRenderer.setSize(w, h, false);
     threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    threeRenderer.toneMappingExposure = 1.05;
+    threeRenderer.toneMappingExposure = 1.08;
     threeRenderer.shadowMap.enabled = true;
     threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     threeRenderer.domElement.addEventListener('webglcontextlost', ev => {
       ev.preventDefault();
-      if(threeAnimId){ cancelAnimationFrame(threeAnimId); threeAnimId = null; }
-      threeRenderer = null;
-      if(sceneOpen) startScene();
+      rebuildThreeRenderer();
     }, false);
     container.insertBefore(threeRenderer.domElement, container.firstChild);
 
     lastSeenSteps = liveStats.steps || 0;
-    buildScenery(document.getElementById('sceneTheme').value);
+    const themeEl = $('sceneTheme');
+    buildScenery(themeEl ? themeEl.value : 'mountains');
     if(sceneOpen && threeRenderer && threeScene && threeCamera){
       threeRenderer.render(threeScene, threeCamera);
     }
@@ -1768,13 +1760,11 @@ function animateThreeScene(){
   const hud = document.getElementById('sceneHud');
   if(hud) hud.textContent = spd.toFixed(1) + ' km/u • ' + liveStats.steps + ' stappen';
 
-  // Langzame wolkdrift
   for(const cloud of cloudsList){
     cloud.position.x += 0.008;
     if(cloud.position.x > 42) cloud.position.x = -42;
   }
 
-  // Koppel stapbeweging aan echte stappen indien aanwezig, anders aan snelheid
   if(liveStats.steps > lastSeenSteps){
     const deltaSteps = Math.min(5, liveStats.steps - lastSeenSteps);
     lastSeenSteps = liveStats.steps;
@@ -1807,9 +1797,6 @@ function animateThreeScene(){
 
   threeRenderer.render(threeScene, threeCamera);
 }
-
-let chartOpen = false;
-let sceneOpen = false;
 
 function startChart(){
   chartOpen = true;
@@ -1869,10 +1856,9 @@ if(sceneDetails){
 const sceneThemeSel = document.getElementById('sceneTheme');
 if(sceneThemeSel){
   sceneThemeSel.addEventListener('change', () => {
-    if(sceneOpen && threeScene) buildScenery(sceneThemeSel.value);
+    if(sceneOpen && threeScene){ const tEl = $('sceneTheme'); buildScenery(tEl ? tEl.value : sceneThemeSel.value); }
   });
 }
-
 </script>
 </body>
 </html>
