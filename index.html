@@ -64,6 +64,13 @@ details.section summary::after{content:"▾";color:var(--muted)}
 details.section[open] summary::after{content:"▴"}
 details.section[open] summary{margin-bottom:12px}
 pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:150px;overflow:auto;margin:8px 0 0;font-size:.78rem}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.9rem}
+.toggle-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.kb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kb-field{display:grid;gap:4px;font-size:.82rem}
+.kb-field label{color:var(--muted)}
+.kb-key{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;text-align:center;cursor:pointer}
+.kb-key:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .last-box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.88rem;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .compact .hint,.compact .extra,.compact .presets-grid,.compact .step-row{display:none}
 .compact .speed{font-size:2.8rem}
@@ -287,9 +294,36 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
 
   <details class="section extra">
     <summary>Logboek en sneltoetsen</summary>
-    <p class="hint">Sneltoetsen: ↑ en ↓ voor de gekozen stapgrootte (met Shift ±0,1), S voor start, spatiebalk voor stop.</p>
-    <p class="hint" style="margin-top:6px">Sluit de KS-Fit-app op je telefoon eerst volledig af: de loopband accepteert maar één verbinding tegelijk.</p>
-    <pre id="log"></pre>
+    <div style="display:grid;gap:10px">
+      <div class="toggle-row">
+        <label for="shortcutsEnabled"><b>Sneltoetsen inschakelen</b></label>
+        <input id="shortcutsEnabled" type="checkbox" checked>
+      </div>
+      <p id="shortcutSummary" class="hint">Klik op een toetsveld en druk een nieuwe toets in (met Shift wordt de fijne stap van 0,1 gebruikt).</p>
+      <div id="shortcutBindings" class="kb-grid">
+        <div class="kb-field">
+          <label for="kbFaster">Sneller</label>
+          <button id="kbFaster" type="button" class="kb-key" data-action="faster">ArrowUp</button>
+        </div>
+        <div class="kb-field">
+          <label for="kbSlower">Langzamer</label>
+          <button id="kbSlower" type="button" class="kb-key" data-action="slower">ArrowDown</button>
+        </div>
+        <div class="kb-field">
+          <label for="kbStart">Start band</label>
+          <button id="kbStart" type="button" class="kb-key" data-action="start">s</button>
+        </div>
+        <div class="kb-field">
+          <label for="kbStop">Stop band</label>
+          <button id="kbStop" type="button" class="kb-key" data-action="stop"> </button>
+        </div>
+      </div>
+      <div class="row">
+        <button id="resetShortcuts" type="button">Standaardtoetsen herstellen</button>
+      </div>
+      <p class="hint">Sluit de KS-Fit-app op je telefoon eerst volledig af: de loopband accepteert maar één verbinding tegelijk.</p>
+      <pre id="log"></pre>
+    </div>
   </details>
 </main>
 
@@ -845,23 +879,173 @@ $('askLastState').onclick= () => askLastState();
 renderPresetButtons();
 autoConnectKnownDevice();
 
-// Sneltoetsen
+// Sneltoetsen (aanpasbaar, uit te zetten & opgeslagen in localStorage)
+const DEFAULT_SHORTCUTS = {
+  enabled: true,
+  faster: 'ArrowUp',
+  slower: 'ArrowDown',
+  start: 's',
+  stop: ' '
+};
+const SHORTCUT_STORAGE_KEY = 'walkingpad_shortcuts_v1';
+
+function loadShortcuts(){
+  try{
+    const raw = localStorage.getItem(SHORTCUT_STORAGE_KEY);
+    if(!raw) return { ...DEFAULT_SHORTCUTS };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
+      faster: typeof parsed.faster === 'string' && parsed.faster ? parsed.faster : DEFAULT_SHORTCUTS.faster,
+      slower: typeof parsed.slower === 'string' && parsed.slower ? parsed.slower : DEFAULT_SHORTCUTS.slower,
+      start: typeof parsed.start === 'string' && parsed.start ? parsed.start : DEFAULT_SHORTCUTS.start,
+      stop: typeof parsed.stop === 'string' && parsed.stop ? parsed.stop : DEFAULT_SHORTCUTS.stop
+    };
+  }catch(_){
+    return { ...DEFAULT_SHORTCUTS };
+  }
+}
+
+let shortcutCfg = loadShortcuts();
+let listeningAction = null;
+
+function formatKeyName(k){
+  if(k === ' ') return 'Spatiebalk';
+  if(k === 'ArrowUp') return 'Pijl omhoog (↑)';
+  if(k === 'ArrowDown') return 'Pijl omlaag (↓)';
+  if(k === 'ArrowLeft') return 'Pijl links (←)';
+  if(k === 'ArrowRight') return 'Pijl rechts (→)';
+  return k.length === 1 ? k.toUpperCase() : k;
+}
+
+function saveShortcuts(){
+  try{ localStorage.setItem(SHORTCUT_STORAGE_KEY, JSON.stringify(shortcutCfg)); }catch(_){}
+}
+
+function renderShortcutUI(){
+  const cb = document.getElementById('shortcutsEnabled');
+  const bindingsBox = document.getElementById('shortcutBindings');
+  const summary = document.getElementById('shortcutSummary');
+  if(cb) cb.checked = !!shortcutCfg.enabled;
+
+  const map = {
+    faster: 'kbFaster',
+    slower: 'kbSlower',
+    start: 'kbStart',
+    stop: 'kbStop'
+  };
+  Object.entries(map).forEach(([action, btnId]) => {
+    const btn = document.getElementById(btnId);
+    if(!btn) return;
+    btn.disabled = !shortcutCfg.enabled;
+    if(listeningAction === action){
+      btn.textContent = 'Druk een toets…';
+      btn.classList.add('active');
+    } else {
+      btn.textContent = formatKeyName(shortcutCfg[action]);
+      btn.classList.remove('active');
+    }
+  });
+  if(bindingsBox) bindingsBox.style.opacity = shortcutCfg.enabled ? '1' : '0.55';
+  if(summary){
+    if(!shortcutCfg.enabled){
+      summary.textContent = 'Sneltoetsen staan momenteel uit.';
+    } else if(listeningAction){
+      summary.textContent = 'Druk op een toets om deze sneltoets in te stellen (Esc om te annuleren).';
+    } else {
+      summary.textContent =
+        `Actief: ${formatKeyName(shortcutCfg.faster)} sneller, ${formatKeyName(shortcutCfg.slower)} langzamer (Shift = ±0,1), ` +
+        `${formatKeyName(shortcutCfg.start)} start, ${formatKeyName(shortcutCfg.stop)} stop.`;
+    }
+  }
+}
+
+function matchesConfiguredKey(e, boundKey){
+  if(!boundKey) return false;
+  if(boundKey === ' ') return e.key === ' ' || e.code === 'Space';
+  if(boundKey.length === 1){
+    return e.key.toLowerCase() === boundKey.toLowerCase();
+  }
+  return e.key === boundKey;
+}
+
 const onKey = e => {
+  // Toetsvastlegging voor aanpasbare sneltoets
+  if(listeningAction){
+    e.preventDefault();
+    e.stopPropagation();
+    if(e.key === 'Escape'){
+      listeningAction = null;
+      renderShortcutUI();
+      return;
+    }
+    if(['Shift','Control','Alt','Meta'].includes(e.key)) return;
+    const chosenKey = (e.key === ' ' || e.code === 'Space') ? ' ' : e.key;
+    shortcutCfg[listeningAction] = chosenKey;
+    listeningAction = null;
+    saveShortcuts();
+    renderShortcutUI();
+    return;
+  }
+
+  if(!shortcutCfg.enabled) return;
   if((!ftmsCtrl && !ksWrite) || e.ctrlKey || e.metaKey || e.altKey || ['INPUT','SELECT'].includes(e.target.tagName)) return;
+
   const step = e.shiftKey ? 0.1 : speedStep;
-  if(e.key === 'ArrowUp' || e.key === '+' || e.key === '='){
-    e.preventDefault(); updateTarget(target + step);
-  } else if(e.key === 'ArrowDown' || e.key === '-'){
-    e.preventDefault(); updateTarget(target - step);
-  } else if(e.key === ' '){
-    e.preventDefault(); if(!e.repeat) $('stop').click(); return;
-  } else if(e.key === 's' || e.key === 'S'){
-    e.preventDefault(); if(!e.repeat) $('start').click(); return;
+  if(matchesConfiguredKey(e, shortcutCfg.faster)){
+    e.preventDefault();
+    updateTarget(target + step);
+  } else if(matchesConfiguredKey(e, shortcutCfg.slower)){
+    e.preventDefault();
+    updateTarget(target - step);
+  } else if(matchesConfiguredKey(e, shortcutCfg.stop)){
+    e.preventDefault();
+    if(!e.repeat) $('stop').click();
+    return;
+  } else if(matchesConfiguredKey(e, shortcutCfg.start)){
+    e.preventDefault();
+    if(!e.repeat) $('start').click();
+    return;
   } else return;
   setSpeed(target);
 };
+
 document.addEventListener('keydown', onKey);
-document.addEventListener('keyup', e => { if(e.key === ' ') e.preventDefault(); });
+document.addEventListener('keyup', e => {
+  if(!shortcutCfg.enabled) return;
+  if(matchesConfiguredKey(e, shortcutCfg.stop) || e.key === ' ') e.preventDefault();
+});
+
+const shortcutsToggle = document.getElementById('shortcutsEnabled');
+if(shortcutsToggle){
+  shortcutsToggle.addEventListener('change', () => {
+    shortcutCfg.enabled = shortcutsToggle.checked;
+    if(!shortcutCfg.enabled) listeningAction = null;
+    saveShortcuts();
+    renderShortcutUI();
+  });
+}
+
+document.querySelectorAll('.kb-key').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if(!shortcutCfg.enabled) return;
+    const action = btn.dataset.action;
+    listeningAction = (listeningAction === action) ? null : action;
+    renderShortcutUI();
+  });
+});
+
+const resetShortcutsBtn = document.getElementById('resetShortcuts');
+if(resetShortcutsBtn){
+  resetShortcutsBtn.addEventListener('click', () => {
+    shortcutCfg = { ...DEFAULT_SHORTCUTS };
+    listeningAction = null;
+    saveShortcuts();
+    renderShortcutUI();
+  });
+}
+
+renderShortcutUI();
 
 function resizeThreeScene(){
   const container = document.getElementById('sceneContainer');

@@ -1,6 +1,6 @@
 # WalkingPad Bediening
 
-Een lichtgewicht **Web Bluetooth**-afstandsbediening in het Nederlands voor **KingSmith WalkingPad**-loopbanden (`index.html`), met ondersteuning voor het KingSmith-protocol (`0xFE00`) en het standaard Fitness Machine Service-protocol (**FTMS** `0x1826`), automatische stopdoelen, een live snelheidsgrafiek, een 3D-meewandelweergave en een zwevend venster (**Document Picture-in-Picture**).
+Een lichtgewicht **Web Bluetooth**-afstandsbediening in het Nederlands voor **KingSmith WalkingPad**-loopbanden (`index.html`), met ondersteuning voor het KingSmith-protocol (`0xFE00`) en het standaard Fitness Machine Service-protocol (**FTMS** `0x1826`), automatische stopdoelen, aanpasbare sneltoetsen, een live snelheidsgrafiek, een 3D-meewandelweergave en een zwevend venster (**Document Picture-in-Picture**).
 
 ## Belangrijkste functies
 
@@ -8,7 +8,9 @@ Een lichtgewicht **Web Bluetooth**-afstandsbediening in het Nederlands voor **Ki
 
 * **Dubbele protocolondersteuning:** Werkt met KingSmith (`0xFE00` / `0xFE01` / `0xFE02`) én standaard FTMS (`0x1826`).
 
-* **Soepele bandbesturing:** Starten en stoppen van de band, wisselen tussen *Handmatig*, *Automatisch* en *Standby*, stapgrootte kiezen (`0,5` of `0,1`), schuifregelaar, snelkeuzeknoppen en sneltoetsen (`↑`/`↓`, `Shift` + `↑`/`↓`, `S`, `Spatie`).
+* **Soepele bandbesturing:** Starten en stoppen van de band, wisselen tussen *Handmatig*, *Automatisch* en *Standby*, stapgrootte kiezen (`0,5` of `0,1`), schuifregelaar, snelkeuzeknoppen en sneltoetsen.
+
+* **Aanpasbare & uitschakelbare sneltoetsen:** Schakel sneltoetsen in of uit en stel voor *Sneller*, *Langzamer*, *Start band* en *Stop band* je eigen toetsen in (automatisch bewaard in `localStorage` met knop om de standaardtoetsen te herstellen).
 
 * **Live telemetrie:** Toont actuele snelheid, tijd, afstand, stappen en geschatte energie (kcal).
 
@@ -32,14 +34,14 @@ Een lichtgewicht **Web Bluetooth**-afstandsbediening in het Nederlands voor **Ki
 
 4. **Verbinden:** Klik op **Verbinden**, kies je WalkingPad in het Bluetooth-venster en start de band.
 
-## Sneltoetsen
+## Standaard sneltoetsen
 
 | Toets | Actie | 
 | ----- | ----- | 
-| `↑` / `↓` (of `+` / `-`) | Doelsnelheid verhogen of verlagen met de gekozen stapgrootte | 
-| `Shift` + `↑` / `↓` | Doelsnelheid fijner aanpassen (`±0,1`) | 
-| `S` | Band starten | 
-| `Spatie` | Band stoppen | 
+| `↑` / `↓` | Doelsnelheid verhogen of verlagen met de gekozen stapgrootte (instelbaar via *Logboek en sneltoetsen*) | 
+| `Shift` + gekozen snelheidstoets | Doelsnelheid fijner aanpassen (`±0,1`) | 
+| `S` | Band starten (instelbaar via *Logboek en sneltoetsen*) | 
+| `Spatiebalk` | Band stoppen (instelbaar via *Logboek en sneltoetsen*) | 
 
 ## Disclaimer
 
