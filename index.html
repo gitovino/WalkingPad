@@ -71,6 +71,11 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .compact .stats{margin-top:10px;padding-top:10px;gap:6px;grid-template-columns:repeat(4,1fr)}
 .compact .stats div{font-size:.92rem}
 .compact .stats span{font-size:.7rem}
+.compact details.section{padding:8px 12px;border-radius:10px}
+.compact details.section summary{font-size:.88rem}
+.compact details.section[open] summary{margin-bottom:8px}
+.compact .scene-wrap{height:155px}
+.compact button,.compact select,.compact input[type=number]{min-height:34px;padding:5px 9px;font-size:.88rem}
 canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid var(--line);border-radius:8px;display:block}
 .scene-wrap{position:relative;width:100%;height:230px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .scene-wrap canvas{width:100%!important;height:100%!important;display:block}
@@ -136,19 +141,9 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <p id="info"></p>
       <p id="err" role="alert"></p>
     </section>
-  </div>
-
-  <!-- Live grafiek (pas actief bij openklappen) -->
-  <details id="chartSection" class="section extra">
-    <summary>Live grafiek</summary>
-    <div style="display:grid;gap:8px">
-      <div class="hint">Snelheidsverloop (km/u) tijdens deze sessie</div>
-      <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
-    </div>
-  </details>
 
   <!-- 3D meewandelweergave (pas actief bij openklappen) -->
-  <details id="sceneSection" class="section extra">
+  <details id="sceneSection" class="section">
     <summary>3D wandeling</summary>
     <div style="display:grid;gap:10px">
       <div class="row" style="align-items:center">
@@ -165,6 +160,16 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <div class="scene-wrap" id="sceneContainer">
         <div class="scene-hud" id="sceneHud">0.0 km/u • 0 stappen</div>
       </div>
+    </div>
+  </details>
+  </div>
+
+  <!-- Live grafiek (pas actief bij openklappen) -->
+  <details id="chartSection" class="section extra">
+    <summary>Live grafiek</summary>
+    <div style="display:grid;gap:8px">
+      <div class="hint">Snelheidsverloop (km/u) tijdens deze sessie</div>
+      <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
     </div>
   </details>
 
@@ -858,12 +863,22 @@ const onKey = e => {
 document.addEventListener('keydown', onKey);
 document.addEventListener('keyup', e => { if(e.key === ' ') e.preventDefault(); });
 
+function resizeThreeScene(){
+  const container = document.getElementById('sceneContainer');
+  if(!threeRenderer || !threeCamera || !container) return;
+  const w = Math.max(200, container.clientWidth || 360);
+  const h = Math.max(120, container.clientHeight || 155);
+  threeCamera.aspect = w / h;
+  threeCamera.updateProjectionMatrix();
+  threeRenderer.setSize(w, h);
+}
+
 // Zwevend venster (Picture-in-Picture)
 $('float').onclick = async () => {
   if(!('documentPictureInPicture' in window)){ showErr("Zwevend venster werkt alleen in Chrome of Edge (116+)."); return; }
   if(pipDoc) return;
   try{
-    const pip = await documentPictureInPicture.requestWindow({ width: 390, height: 395 });
+    const pip = await documentPictureInPicture.requestWindow({ width: 400, height: 520 });
     for(const ss of document.styleSheets){
       const st = pip.document.createElement('style');
       st.textContent = Array.from(ss.cssRules).map(r => r.cssText).join("\n");
@@ -871,14 +886,17 @@ $('float').onclick = async () => {
     }
     pip.document.body.style.padding = "10px";
     const panel = document.getElementById('panel');
+    const anchor = document.getElementById('chartSection');
     panel.classList.add('compact');
     pip.document.body.append(panel);
     pipDoc = pip.document;
     pip.document.addEventListener('keydown', onKey);
+    requestAnimationFrame(() => resizeThreeScene());
     pip.addEventListener('pagehide', () => {
       pipDoc = null; panel.classList.remove('compact');
-      document.querySelector('main').insertBefore(panel, document.querySelector('details'));
+      document.querySelector('main').insertBefore(panel, anchor);
       renderPresetButtons();
+      requestAnimationFrame(() => resizeThreeScene());
     });
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
@@ -1403,7 +1421,9 @@ async function initThreeScene(){
 
     lastSeenSteps = liveStats.steps || 0;
     buildScenery(document.getElementById('sceneTheme').value);
-    animateThreeScene();
+    if(sceneOpen && threeRenderer && threeScene && threeCamera){
+      threeRenderer.render(threeScene, threeCamera);
+    }
   }catch(e){
     const lbl = document.getElementById('vizStateLabel');
     if(lbl) lbl.textContent = '3D niet beschikbaar (' + e.message + ')';
@@ -1483,7 +1503,10 @@ function startScene(){
   const lbl = document.getElementById('vizStateLabel');
   if(lbl) lbl.textContent = 'Actief';
   initThreeScene().then(() => {
-    if(sceneOpen && !threeAnimId) animateThreeScene();
+    if(!sceneOpen || !threeRenderer || !threeScene || !threeCamera) return;
+    resizeThreeScene();
+    threeRenderer.render(threeScene, threeCamera);
+    if(!threeAnimId) animateThreeScene();
   });
 }
 
