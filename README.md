@@ -1,11 +1,43 @@
 # WalkingPad Bediening
 
-Web Bluetooth-afstandsbediening in de browser voor **KingSmith WalkingPad**-loopbanden (zoals de `KS-HD-A1P`), met ondersteuning voor zowel **FTMS (`0x1826`)** als het **KingSmith WalkingPad-protocol (`0xFE00`)**.
+Een lichtgewicht **Web Bluetooth**-afstandsbediening in het Nederlands voor **KingSmith WalkingPad**-loopbanden, inclusief ondersteuning voor het KingSmith-protocol (`0xFE00`) en het standaard Fitness Machine Service-protocol (**FTMS** `0x1826`), automatische stopdoelen, een live snelheidsgrafiek, een 3D-meewandelweergave en een zwevend venster (**Document Picture-in-Picture**).
 
-## Functies
+In deze repository vind je ook een interactieve layout-showcase (`walkingpad-layout-mockups.html`) waarmee je moderne ontwerpen en het zwevende PiP-venster live kunt testen.
 
-* **Starten, stoppen en snelheid regelen:** Met schuifregelaar, snelkeuzeknoppen, fijn- of standaardstap (`0,1` of `0,5`) en sneltoetsen.
-* **Sneltoetsen:** `↑` / `↓` (of `+` / `-`) voor snelheid (met `Shift` voor `±0,1`), `S` om te starten en `Spatiebalk` om direct te stoppen.
-* **Zwevend venster (Picture-in-Picture):** Compacte weergave om de loopband tijdens werk of kijken erbij te houden in ondersteunde browsers (Chrome / Edge).
-* **Automatisch stoppen bij doel:** Stel lokaal een limiet in op tijd (minuten), calorieën of stappen.
-* **Voorkeuren & sessie-info (`0xFE00`):** Beschikbaar wanneer het loopbandmodel de KingSmith `0xFE00`-service blootstelt. Bij FTMS-only modellen (zoals `KS-HD-A1P`) werkt de kernbediening en auto-stop via FTMS en de browser.
+## Belangrijkste functies
+
+- **Web Bluetooth-verbinding:** Maakt rechtstreeks vanuit de browser verbinding met je WalkingPad zonder native app op de computer.
+- **Dubbele protocolondersteuning:** Werkt met KingSmith (`0xFE00` / `0xFE01` / `0xFE02`) én standaard FTMS (`0x1826`).
+- **Soepele bandbesturing:** Starten en stoppen van de band, wisselen tussen *Handmatig*, *Automatisch* en *Standby*, stapgrootte kiezen (`0,5` of `0,1`), schuifregelaar, snelkeuzeknoppen en sneltoetsen (`↑`/`↓`, `Shift` + `↑`/`↓`, `S`, `Spatie`).
+- **Live telemetrie:** Toont actuele snelheid, tijd, afstand, stappen en geschatte energie (kcal).
+- **Automatisch stoppen bij doel:** Stel optionele limieten in voor stoptijd (minuten), calorieën (kcal) of stappen.
+- **Apparaatvoorkeuren & sessiestatus:** Lees de huidige staat of laatst opgeslagen sessie uit en pas ondersteunde voorkeuren aan (zoals maximumsnelheid, startsnelheid, starttype, gevoeligheid, display, eenheden en kinderslot).
+- **Live grafiek & 3D wandeling:** Uitklapbare modules voor het snelheidsverloop tijdens de sessie en een 3D-omgeving (*Berglandschap*, *Stad* of *Bosroute*) die reageert op snelheid en stappen.
+- **Zwevend venster (PiP):** Open een compact venster via Document Picture-in-Picture met uit- en inklapbare 3D wandeling.
+- **Interactieve layout-mockups:** Vergelijk *Modern Glass Cockpit*, *Crisp Bento Studio* en *Zwevend PiP* inclusief licht/donker thema, wireframe-grid en wandelsimulatie.
+
+## Vereisten en gebruik
+
+1. **Ondersteunde browser:** Gebruik een browser met Web Bluetooth en Document Picture-in-Picture (zoals Google Chrome of Microsoft Edge op desktop).
+2. **Enkele verbinding:** Sluit de KS-Fit-app op je telefoon volledig af voordat je verbindt; de loopband staat doorgaans maar één actieve BLE-verbinding tegelijk toe.
+3. **Starten:** Open de HTML-pagina via een lokale webserver of via `https://` (Web Bluetooth vereist een veilige context, behalve op `localhost`).
+4. **Verbinden:** Klik op **Verbinden**, kies je WalkingPad in het Bluetooth-venster en start de band.
+
+## Bestanden in dit project
+
+- `index.html` (of je actuele versie zoals `index_8.html`): De Web Bluetooth-bediening voor de WalkingPad.
+- `walkingpad-layout-mockups.html`: Interactieve layout-mockups (*Modern Glass Cockpit*, *Crisp Bento Studio* en *Zwevend PiP*) met live simulatie.
+- `README.md`: Deze projectdocumentatie.
+
+## Sneltoetsen
+
+| Toets | Actie |
+| :--- | :--- |
+| `↑` / `↓` (of `+` / `-`) | Doelsnelheid verhogen of verlagen met de gekozen stapgrootte |
+| `Shift` + `↑` / `↓` | Doelsnelheid fijner aanpassen (`±0,1`) |
+| `S` | Band starten |
+| `Spatie` | Band stoppen |
+
+## Disclaimer
+
+Dit project is onafhankelijk ontwikkeld en niet officieel verbonden aan KingSmith of WalkingPad. Gebruik de loopband altijd veilig en controleer de fysieke omgeving en noodstopvoorzieningen tijdens het lopen.
