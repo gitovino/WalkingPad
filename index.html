@@ -10,11 +10,24 @@
 :root{
   --bg:#e8ecee; --panel:#f6f8f9; --ink:#1c2830; --muted:#5d6e78; --line:#c5cfd5;
   --belt:#262c31; --belt-ink:#e9f1f4; --accent:#0e7a8a; --accent-ink:#fff; --stop:#b8401a;
-  color-scheme: light dark;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#14191d; --panel:#1d252b; --ink:#e6eef1; --muted:#93a4ad; --line:#33414a;
+  --belt:#0c0f11; --belt-ink:#e9f1f4; --accent:#3fb2c4; --accent-ink:#06242a; --stop:#e0623a;
+  color-scheme: dark;
+}
+:root[data-theme="light"]{
+  --bg:#e8ecee; --panel:#f6f8f9; --ink:#1c2830; --muted:#5d6e78; --line:#c5cfd5;
+  --belt:#262c31; --belt-ink:#e9f1f4; --accent:#0e7a8a; --accent-ink:#fff; --stop:#b8401a;
+  color-scheme: light;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#14191d; --panel:#1d252b; --ink:#e6eef1; --muted:#93a4ad; --line:#33414a;
-    --belt:#0c0f11; --belt-ink:#e9f1f4; --accent:#3fb2c4; --accent-ink:#06242a; --stop:#e0623a; }
+  :root:not([data-theme="light"]){
+    --bg:#14191d; --panel:#1d252b; --ink:#e6eef1; --muted:#93a4ad; --line:#33414a;
+    --belt:#0c0f11; --belt-ink:#e9f1f4; --accent:#3fb2c4; --accent-ink:#06242a; --stop:#e0623a;
+    color-scheme: dark;
+  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;
@@ -24,12 +37,13 @@ h1{font-size:1.25rem;margin:0;font-weight:600}
 h2{font-size:1rem;margin:0 0 8px;font-weight:600}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top-actions{display:flex;gap:8px;align-items:center}
+.col-right{display:grid;gap:16px;align-content:start}
 @media (min-width:860px){
   body{padding:28px 24px}
   main:not(.compact-main){max-width:980px;grid-template-columns:minmax(360px,1.05fr) minmax(380px,1fr);gap:18px 20px}
   main:not(.compact-main)>.top{grid-column:1 / -1}
   main:not(.compact-main)>#panel{grid-column:1;display:grid;gap:14px}
-  main:not(.compact-main)>.extra{grid-column:2}
+  main:not(.compact-main)>.col-right{grid-column:2;display:grid;gap:16px;align-content:start}
 }
 main.compact-main{max-width:420px;grid-template-columns:1fr;gap:12px}
 .status{font-size:.85rem;color:var(--muted)}
@@ -107,7 +121,7 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <div id="status" class="status">Niet verbonden</div>
     </div>
     <div class="top-actions">
-      <button id="themeToggle" type="button" aria-label="Wissel licht of donker thema" title="Wissel licht/donker thema">Donker</button>
+      <button id="themeToggle" type="button" aria-label="Wissel licht of donker thema" title="Wissel licht/donker thema">☾</button>
       <button id="float">Zwevend</button>
       <button id="connect" class="primary">Verbinden</button>
     </div>
@@ -159,8 +173,20 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <p id="err" role="alert"></p>
     </section>
 
+  </div>
+
+  <div class="col-right">
+  <!-- Live grafiek (pas actief bij openklappen) -->
+  <details id="chartSection" class="section extra">
+    <summary>Live grafiek</summary>
+    <div style="display:grid;gap:8px">
+      <div class="hint">Snelheidsverloop (km/u) tijdens deze sessie</div>
+      <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
+    </div>
+  </details>
+
   <!-- 3D meewandelweergave (pas actief bij openklappen) -->
-  <details id="sceneSection" class="section">
+  <details id="sceneSection" class="section extra">
     <summary>3D wandeling</summary>
     <div style="display:grid;gap:10px">
       <div class="row" style="align-items:center">
@@ -177,16 +203,6 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <div class="scene-wrap" id="sceneContainer">
         <div class="scene-hud" id="sceneHud">0.0 km/u • 0 stappen</div>
       </div>
-    </div>
-  </details>
-  </div>
-
-  <!-- Live grafiek (pas actief bij openklappen) -->
-  <details id="chartSection" class="section extra">
-    <summary>Live grafiek</summary>
-    <div style="display:grid;gap:8px">
-      <div class="hint">Snelheidsverloop (km/u) tijdens deze sessie</div>
-      <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
     </div>
   </details>
 
@@ -335,6 +351,7 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
       <pre id="log"></pre>
     </div>
   </details>
+  </div>
 </main>
 
 <script>
@@ -987,29 +1004,39 @@ const onKey = e => {
     if(e.key === 'Escape'){
       listeningAction = null;
       renderShortcutUI();
+      return;
+    }
 
-// Thema (systeem, licht of donker)
+// Thema (licht ☀ of donker ☾, met automatische systeemdetectie bij eerste bezoek)
 const THEME_STORAGE_KEY = 'walkingpad_theme_v1';
 function getSystemDark(){
-  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function isDarkModeActive(mode){
+  if(mode === 'dark') return true;
+  if(mode === 'light') return false;
+  return getSystemDark();
 }
 function applyThemeMode(mode){
   const root = document.documentElement;
-  const btn = document.getElementById('themeToggle');
-  if(mode === 'dark'){
-    root.style.colorScheme = 'dark';
-  } else if(mode === 'light'){
-    root.style.colorScheme = 'light';
+  const dark = isDarkModeActive(mode);
+  if(mode === 'dark' || mode === 'light'){
+    root.setAttribute('data-theme', mode);
   } else {
-    root.style.colorScheme = 'light dark';
+    root.removeAttribute('data-theme');
   }
-  const effectiveDark = mode === 'dark' || (mode !== 'light' && getSystemDark());
+  const btn = document.getElementById('themeToggle');
   if(btn){
-    btn.textContent = effectiveDark ? 'Licht' : 'Donker';
+    // In donker thema toon je een zonnetje (☀) om naar licht te schakelen; in licht thema een maandje (☾) voor donker
+    btn.textContent = dark ? '☀' : '☾';
     btn.dataset.mode = mode;
+    btn.dataset.dark = dark ? '1' : '0';
+    btn.setAttribute('aria-label', dark ? 'Schakel naar licht thema' : 'Schakel naar donker thema');
+    btn.setAttribute('title', dark ? 'Licht thema (zon)' : 'Donker thema (maan)');
   }
   if(pipDoc && pipDoc.documentElement){
-    pipDoc.documentElement.style.colorScheme = root.style.colorScheme;
+    if(mode === 'dark' || mode === 'light') pipDoc.documentElement.setAttribute('data-theme', mode);
+    else pipDoc.documentElement.removeAttribute('data-theme');
   }
   if(chartOpen) drawSpeedChart();
 }
@@ -1020,7 +1047,7 @@ applyThemeMode(savedTheme);
 const themeBtn = document.getElementById('themeToggle');
 if(themeBtn){
   themeBtn.addEventListener('click', () => {
-    const currentlyDark = themeBtn.textContent === 'Licht';
+    const currentlyDark = themeBtn.dataset.dark === '1';
     const nextMode = currentlyDark ? 'light' : 'dark';
     savedTheme = nextMode;
     try{ localStorage.setItem(THEME_STORAGE_KEY, nextMode); }catch(_){}
@@ -1029,12 +1056,11 @@ if(themeBtn){
 }
 if(window.matchMedia){
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if(savedTheme === 'system') applyThemeMode('system');
+    if(savedTheme !== 'light' && savedTheme !== 'dark') applyThemeMode('system');
   });
 }
 
-      return;
-    }
+window.addEventListener('resize', () => { if(chartOpen) drawSpeedChart(); if(sceneOpen) resizeThreeScene(); });
     if(['Shift','Control','Alt','Meta'].includes(e.key)) return;
     const chosenKey = (e.key === ' ' || e.code === 'Space') ? ' ' : e.key;
     shortcutCfg[listeningAction] = chosenKey;
@@ -1118,29 +1144,80 @@ $('float').onclick = async () => {
   if(!('documentPictureInPicture' in window)){ showErr("Zwevend venster werkt alleen in Chrome of Edge (116+)."); return; }
   if(pipDoc) return;
   try{
-    const pip = await documentPictureInPicture.requestWindow({ width: 400, height: 520 });
+    const pip = await documentPictureInPicture.requestWindow({ width: 420, height: 640 });
     for(const ss of document.styleSheets){
-      const st = pip.document.createElement('style');
-      st.textContent = Array.from(ss.cssRules).map(r => r.cssText).join("\n");
-      pip.document.head.append(st);
+      try{
+        const st = pip.document.createElement('style');
+        st.textContent = Array.from(ss.cssRules).map(r => r.cssText).join("\n");
+        pip.document.head.append(st);
+      }catch(_){}
     }
+    const curTheme = document.documentElement.getAttribute('data-theme');
+    if(curTheme) pip.document.documentElement.setAttribute('data-theme', curTheme);
     pip.document.body.style.padding = "10px";
+    pip.document.body.style.display = "grid";
+    pip.document.body.style.gridTemplateColumns = "1fr";
+    pip.document.body.style.gap = "12px";
+    pip.document.body.style.alignContent = "start";
+
     const mainEl = document.querySelector('main');
     const panel = document.getElementById('panel');
-    const anchor = document.getElementById('chartSection');
+    const sceneSec = document.getElementById('sceneSection');
+    const panelSlot = document.createComment('panel-slot');
+    const sceneSlot = document.createComment('scene-slot');
+
+    panel.parentNode.insertBefore(panelSlot, panel);
+    if(sceneSec && sceneSec.parentNode){
+      sceneSec.parentNode.insertBefore(sceneSlot, sceneSec);
+    }
+
     mainEl.classList.add('compact-main');
     panel.classList.add('compact');
+    panel.style.gridTemplateColumns = "1fr";
+    if(sceneSec){
+      sceneSec.classList.add('compact');
+      sceneSec.style.gridColumn = "1 / -1";
+      sceneSec.style.width = "100%";
+    }
+
     pip.document.body.append(panel);
+    if(sceneSec) pip.document.body.append(sceneSec);
+
     pipDoc = pip.document;
     pip.document.addEventListener('keydown', onKey);
-    requestAnimationFrame(() => resizeThreeScene());
+    requestAnimationFrame(() => {
+      resizeThreeScene();
+      if(sceneOpen && threeRenderer && threeScene && threeCamera){
+        threeRenderer.render(threeScene, threeCamera);
+      }
+    });
+
     pip.addEventListener('pagehide', () => {
       pipDoc = null;
       mainEl.classList.remove('compact-main');
       panel.classList.remove('compact');
-      mainEl.insertBefore(panel, anchor);
+      panel.style.gridTemplateColumns = "";
+      if(sceneSec){
+        sceneSec.classList.remove('compact');
+        sceneSec.style.gridColumn = "";
+        sceneSec.style.width = "";
+      }
+
+      if(panelSlot.parentNode){
+        panelSlot.parentNode.insertBefore(panel, panelSlot);
+        panelSlot.remove();
+      }
+      if(sceneSec && sceneSlot.parentNode){
+        sceneSlot.parentNode.insertBefore(sceneSec, sceneSlot);
+        sceneSlot.remove();
+      }
       renderPresetButtons();
-      requestAnimationFrame(() => resizeThreeScene());
+      requestAnimationFrame(() => {
+        resizeThreeScene();
+        if(sceneOpen && threeRenderer && threeScene && threeCamera){
+          threeRenderer.render(threeScene, threeCamera);
+        }
+      });
     });
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
@@ -1173,10 +1250,13 @@ function drawSpeedChart(){
     canvas.width = w * dpr;
     canvas.height = h * dpr;
   }
+  const csBg = getComputedStyle(document.documentElement);
+  const bgCol = csBg.getPropertyValue('--bg').trim() || '#14191d';
   const ctx = canvas.getContext('2d');
   ctx.save();
   ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, w, h);
 
   const padL = 32, padR = 10, padT = 10, padB = 22;
   const plotW = Math.max(10, w - padL - padR);
@@ -1661,6 +1741,12 @@ async function initThreeScene(){
     threeRenderer.toneMappingExposure = 1.05;
     threeRenderer.shadowMap.enabled = true;
     threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    threeRenderer.domElement.addEventListener('webglcontextlost', ev => {
+      ev.preventDefault();
+      if(threeAnimId){ cancelAnimationFrame(threeAnimId); threeAnimId = null; }
+      threeRenderer = null;
+      if(sceneOpen) startScene();
+    }, false);
     container.insertBefore(threeRenderer.domElement, container.firstChild);
 
     lastSeenSteps = liveStats.steps || 0;
