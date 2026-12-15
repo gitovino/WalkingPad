@@ -138,30 +138,32 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     </section>
   </div>
 
-  <!-- Live grafiek & 3D meewandelweergave (pas actief bij openklappen) -->
-  <details id="vizSection" class="section extra">
-    <summary>Live grafiek &amp; 3D wandeling</summary>
-    <div style="display:grid;gap:12px">
-      <div>
-        <div class="hint" style="margin-bottom:6px">Snelheidsverloop (km/u) tijdens deze sessie</div>
-        <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
-      </div>
+  <!-- Live grafiek (pas actief bij openklappen) -->
+  <details id="chartSection" class="section extra">
+    <summary>Live grafiek</summary>
+    <div style="display:grid;gap:8px">
+      <div class="hint">Snelheidsverloop (km/u) tijdens deze sessie</div>
+      <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
+    </div>
+  </details>
 
-      <div style="display:grid;gap:8px">
-        <div class="row" style="align-items:center">
-          <div class="field" style="flex:1">
-            <label for="sceneTheme">3D-omgeving</label>
-            <select id="sceneTheme">
-              <option value="mountains">Berglandschap</option>
-              <option value="city">Stad</option>
-              <option value="forest">Bosroute</option>
-            </select>
-          </div>
-          <div class="hint" id="vizStateLabel" style="text-align:right">Gepauzeerd</div>
+  <!-- 3D meewandelweergave (pas actief bij openklappen) -->
+  <details id="sceneSection" class="section extra">
+    <summary>3D wandeling</summary>
+    <div style="display:grid;gap:10px">
+      <div class="row" style="align-items:center">
+        <div class="field" style="flex:1">
+          <label for="sceneTheme">3D-omgeving</label>
+          <select id="sceneTheme">
+            <option value="mountains">Berglandschap</option>
+            <option value="city">Stad</option>
+            <option value="forest">Bosroute</option>
+          </select>
         </div>
-        <div class="scene-wrap" id="sceneContainer">
-          <div class="scene-hud" id="sceneHud">0.0 km/u • 0 stappen</div>
-        </div>
+        <div class="hint" id="vizStateLabel" style="text-align:right">Gepauzeerd</div>
+      </div>
+      <div class="scene-wrap" id="sceneContainer">
+        <div class="scene-hud" id="sceneHud">0.0 km/u • 0 stappen</div>
       </div>
     </div>
   </details>
@@ -553,7 +555,7 @@ function renderStats(){
   $('steps').textContent = liveStats.steps;
   $('kcal').textContent  = liveStats.kcal > 0 ? Math.round(liveStats.kcal) + " kcal" : "–";
   checkAutoStop();
-  if(vizOpen){ recordSpeedSample(); drawSpeedChart(); }
+  if(chartOpen){ recordSpeedSample(); drawSpeedChart(); }
 }
 
 // Standaard FTMS parser + extra trailing bytes (stappen/energie bij KingSmith FTMS)
@@ -881,14 +883,13 @@ $('float').onclick = async () => {
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
 
-// --- Live grafiek & 3D meewandelweergave (alleen actief wanneer opengeklapt) ---
-let vizOpen = false;
+// --- Live grafiek & realistische 3D meewandelweergave (alleen actief wanneer opengeklapt) ---
 let speedHistory = [];
 let lastChartSampleTime = 0;
 let chartTimer = null;
 let threeRenderer = null, threeScene = null, threeCamera = null, threeAnimId = null;
-let sceneryGroup = null, pathSegments = [], propsList = [];
-let walkDistanceAccum = 0, bobPhase = 0;
+let sceneryGroup = null, pathSegments = [], propsList = [], cloudsList = [];
+let walkDistanceAccum = 0, bobPhase = 0, lastSeenSteps = 0;
 
 function recordSpeedSample(){
   const now = Date.now();
@@ -899,7 +900,7 @@ function recordSpeedSample(){
 }
 
 function drawSpeedChart(){
-  if(!vizOpen) return;
+  if(!chartOpen) return;
   const canvas = document.getElementById('speedChart');
   if(!canvas) return;
   const dpr = window.devicePixelRatio || 1;
@@ -924,7 +925,6 @@ function drawSpeedChart(){
   const muted = cs.getPropertyValue('--muted').trim() || '#7a8a94';
   const accent = cs.getPropertyValue('--accent').trim() || '#0e7a8a';
 
-  // Horizontale gridlijnen + labels
   ctx.font = '11px system-ui, sans-serif';
   ctx.fillStyle = muted;
   ctx.strokeStyle = 'rgba(128,148,160,0.22)';
@@ -951,7 +951,6 @@ function drawSpeedChart(){
     });
     ctx.stroke();
 
-    // Subtiele vulling onder lijn
     ctx.lineTo(padL + plotW, padT + plotH);
     ctx.lineTo(padL, padT + plotH);
     ctx.closePath();
@@ -967,6 +966,181 @@ function drawSpeedChart(){
   ctx.restore();
 }
 
+// Procedurele texturen voor meer diepte en realisme zonder externe afbeeldingsbestanden
+function makeNoiseTexture(baseHex, grainHex, repeatX, repeatY, seed = 1){
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  let s = seed * 9301 + 49297;
+  const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+
+  for(let i = 0; i < 3600; i++){
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const r = 0.6 + rand() * 2.2;
+    ctx.fillStyle = grainHex;
+    ctx.globalAlpha = 0.06 + rand() * 0.14;
+    ctx.fillRect(x, y, r, r);
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeRoadTexture(theme){
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  if(theme === 'city'){
+    ctx.fillStyle = '#2d333b';
+    ctx.fillRect(0, 0, 256, 512);
+    // Stadsweg met zij-stoepranden en subtiele belijning
+    ctx.fillStyle = '#5c6672';
+    ctx.fillRect(0, 0, 18, 512);
+    ctx.fillRect(238, 0, 18, 512);
+    ctx.fillStyle = '#d8dee4';
+    for(let y = 24; y < 512; y += 96){
+      ctx.fillRect(125, y, 6, 44);
+    }
+  } else if(theme === 'forest'){
+    ctx.fillStyle = '#6c563f';
+    ctx.fillRect(0, 0, 256, 512);
+  } else {
+    // Bergpad met grind & keien
+    ctx.fillStyle = '#8b7b66';
+    ctx.fillRect(0, 0, 256, 512);
+  }
+
+  for(let i = 0; i < 4200; i++){
+    const x = (i * 73) % 256;
+    const y = (i * 137) % 512;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 3);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeBuildingFacadeTexture(seed){
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  const palettes = ['#394654', '#46525e', '#323c48', '#4f5a65'];
+  ctx.fillStyle = palettes[seed % palettes.length];
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Ramen in rijen en kolommen
+  const cols = 4, rows = 8;
+  const padX = 22, gapX = 56, padY = 24, gapY = 58;
+  for(let r = 0; r < rows; r++){
+    for(let col = 0; col < cols; col++){
+      const x = padX + col * gapX;
+      const y = padY + r * gapY;
+      const lit = ((r * 5 + col * 3 + seed) % 7) === 0;
+      ctx.fillStyle = lit ? '#f5d78e' : '#1b242d';
+      ctx.fillRect(x, y, 24, 32);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, 24, 32);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createRealisticTree(seed){
+  const group = new THREE.Group();
+  const barkTex = makeNoiseTexture('#573c26', '#2e1d10', 1, 3, seed + 11);
+  const leafTex = makeNoiseTexture('#2f6b3c', '#1c4425', 2, 2, seed + 29);
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.2, 1.5, 9),
+    new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.92 })
+  );
+  trunk.position.y = 0.75;
+  trunk.castShadow = true;
+  group.add(trunk);
+
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.78 });
+  const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), leafMat);
+  c1.position.set(0, 2.0, 0);
+  c1.scale.set(1.05, 0.85, 1.05);
+  c1.castShadow = true;
+
+  const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 1), leafMat);
+  c2.position.set(0.32, 2.55, 0.15);
+  c2.castShadow = true;
+
+  const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), leafMat);
+  c3.position.set(-0.28, 2.4, -0.18);
+  c3.castShadow = true;
+
+  group.add(c1, c2, c3);
+  return group;
+}
+
+function createMountainPeak(height, radius, seed){
+  const g = new THREE.Group();
+  const rockTex = makeNoiseTexture('#637382', '#3c4854', 3, 3, seed + 5);
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(radius, height, 10, 4),
+    new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.9, flatShading: false })
+  );
+  cone.position.y = height / 2;
+  g.add(cone);
+
+  // Sneeuwkap op hogere toppen
+  if(height > 9.5){
+    const capH = height * 0.26;
+    const cap = new THREE.Mesh(
+      new THREE.ConeGeometry(radius * 0.29, capH, 10),
+      new THREE.MeshStandardMaterial({ color: 0xf0f6fa, roughness: 0.65 })
+    );
+    cap.position.y = height - capH / 2 + 0.05;
+    g.add(cap);
+  }
+  return g;
+}
+
+function createStreetLamp(){
+  const lamp = new THREE.Group();
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.09, 3.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0x242b33, metalness: 0.7, roughness: 0.35 })
+  );
+  pole.position.y = 1.8;
+  pole.castShadow = true;
+
+  const arm = new THREE.Mesh(
+    new THREE.BoxGeometry(0.75, 0.07, 0.07),
+    new THREE.MeshStandardMaterial({ color: 0x242b33, metalness: 0.7, roughness: 0.35 })
+  );
+  arm.position.set(0.32, 3.58, 0);
+
+  const bulb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.08, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0xffe8a3, emissive: 0xffd269, emissiveIntensity: 1.4 })
+  );
+  bulb.position.set(0.58, 3.52, 0);
+  lamp.add(pole, arm, bulb);
+  return lamp;
+}
+
 function buildScenery(theme){
   if(!threeScene) return;
   if(sceneryGroup){
@@ -975,77 +1149,112 @@ function buildScenery(theme){
   sceneryGroup = new THREE.Group();
   pathSegments = [];
   propsList = [];
+  cloudsList = [];
 
-  const groundColor = theme === 'city' ? 0x2c323a : (theme === 'forest' ? 0x254229 : 0x38573b);
-  const pathColor   = theme === 'city' ? 0x454d58 : (theme === 'forest' ? 0x6e5842 : 0x8c7b65);
-  const skyColor    = theme === 'city' ? 0x1b2430 : (theme === 'forest' ? 0x8ab39a : 0x8fb8d8);
+  const isCity = theme === 'city';
+  const isForest = theme === 'forest';
+
+  const skyColor = isCity ? 0x243040 : (isForest ? 0x99bfa6 : 0x9bc2de);
+  const fogColor = isCity ? 0x2a3748 : (isForest ? 0xa3c6af : 0xa9cce3);
+  const groundBase = isCity ? '#2b3139' : (isForest ? '#2e4e2d' : '#4a6b3d');
+  const groundGrain = isCity ? '#11151a' : (isForest ? '#172b16' : '#2d4423');
+
   threeScene.background = new THREE.Color(skyColor);
-  threeScene.fog = new THREE.Fog(skyColor, 14, 52);
+  threeScene.fog = new THREE.FogExp2(fogColor, isCity ? 0.024 : 0.018);
 
-  // Grondvlak
+  // Grondvlak met textuur
+  const groundTex = makeNoiseTexture(groundBase, groundGrain, 24, 28, isCity ? 1 : (isForest ? 2 : 3));
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(80, 100),
-    new THREE.MeshStandardMaterial({ color: groundColor, roughness: 0.95 })
+    new THREE.PlaneGeometry(140, 140),
+    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.94 })
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, 0, -35);
+  ground.position.set(0, -0.02, -45);
+  ground.receiveShadow = true;
   sceneryGroup.add(ground);
 
-  // Pad / wegsegmenten die herhaald worden
-  for(let i = 0; i < 12; i++){
-    const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.06, 5),
-      new THREE.MeshStandardMaterial({ color: pathColor, roughness: 0.85 })
-    );
-    seg.position.set(0, 0.03, -i * 5);
+  // Wandelpad / weg met textuur
+  const roadTex = makeRoadTexture(theme);
+  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.86 });
+  for(let i = 0; i < 14; i++){
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 5.2), roadMat);
+    seg.position.set(0, 0.02, -i * 5.2);
+    seg.receiveShadow = true;
     sceneryGroup.add(seg);
     pathSegments.push(seg);
   }
 
-  // Omgevingsobjecten links en rechts
-  for(let i = 0; i < 18; i++){
+  // Wolkenlaag hoog in de lucht
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, transparent: true, opacity: 0.75 });
+  for(let c = 0; c < 8; c++){
+    const cloud = new THREE.Group();
+    const p1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), cloudMat);
+    const p2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 1), cloudMat);
+    p2.position.set(1.9, -0.2, 0.3);
+    const p3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 1), cloudMat);
+    p3.position.set(-1.8, -0.3, -0.2);
+    cloud.add(p1, p2, p3);
+    cloud.position.set(((c - 3.5) * 9), 15 + (c % 3) * 2.2, -22 - (c % 4) * 12);
+    sceneryGroup.add(cloud);
+    cloudsList.push(cloud);
+  }
+
+  // Omgevingsobjecten langs beide zijden
+  for(let i = 0; i < 24; i++){
     const side = i % 2 === 0 ? -1 : 1;
-    const zPos = -i * 3.2 - 2;
+    const zPos = -i * 3.0 - 2;
     let obj;
-    if(theme === 'city'){
-      const bh = 2.5 + ((i * 7) % 6);
-      obj = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, bh, 2.4),
-        new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0x566573 : 0x3e4c59, roughness: 0.7 })
-      );
-      obj.position.set(side * (4.2 + (i % 2) * 0.8), bh / 2, zPos);
-    } else if(theme === 'forest'){
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.2, 1.3, 6),
-        new THREE.MeshStandardMaterial({ color: 0x5a3e28 })
-      );
-      trunk.position.set(0, 0.65, 0);
-      const crown = new THREE.Mesh(
-        new THREE.ConeGeometry(1.0, 2.4, 7),
-        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x2d6a3e : 0x3b7d4b })
-      );
-      crown.position.set(0, 2.2, 0);
-      obj = new THREE.Group();
-      obj.add(trunk, crown);
-      obj.position.set(side * (3.2 + ((i * 1.3) % 5)), 0, zPos);
-    } else {
-      // Berglandschap: pieken in de verte en rotsen/struiken langs het pad
-      const isFarPeak = i % 3 === 0;
-      if(isFarPeak){
-        const mh = 6 + ((i * 3) % 7);
-        obj = new THREE.Mesh(
-          new THREE.ConeGeometry(4.5, mh, 5),
-          new THREE.MeshStandardMaterial({ color: 0x6c7c8c, roughness: 0.9 })
-        );
-        obj.position.set(side * (11 + (i % 4) * 3), mh / 2 - 0.5, zPos - 10);
+
+    if(isCity){
+      if(i % 4 === 0){
+        obj = createStreetLamp();
+        obj.position.set(side * 2.05, 0, zPos);
+        if(side > 0) obj.rotation.y = Math.PI;
       } else {
+        const bh = 4.5 + ((i * 5) % 8);
+        const bw = 3.2 + (i % 2) * 0.9;
+        const bd = 3.0;
+        const wallTex = makeBuildingFacadeTexture(i + 1);
         obj = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.75 + (i % 3) * 0.25, 0),
-          new THREE.MeshStandardMaterial({ color: 0x7a746c, roughness: 0.9 })
+          new THREE.BoxGeometry(bw, bh, bd),
+          new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.65, metalness: 0.1 })
         );
-        obj.position.set(side * (2.8 + ((i * 1.7) % 4)), 0.5, zPos);
+        obj.position.set(side * (4.6 + (i % 3) * 0.6), bh / 2, zPos);
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    } else if(isForest){
+      if(i % 5 === 0){
+        // Bosbankje of varenstruik
+        obj = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.65 + (i % 2) * 0.25, 1),
+          new THREE.MeshStandardMaterial({ color: 0x3b7d3e, roughness: 0.85 })
+        );
+        obj.position.set(side * 2.35, 0.35, zPos);
+      } else {
+        obj = createTree(i);
+        const scale = 0.85 + ((i * 19) % 5) * 0.12;
+        obj.scale.setScalar(scale);
+        obj.position.set(side * (2.9 + ((i * 1.7) % 6.5)), 0, zPos);
+      }
+    } else {
+      // Berglandschap met gelaagde bergtoppen + rotsen langs het pad
+      if(i % 3 === 0){
+        const mh = 7.5 + ((i * 7) % 9);
+        const mr = 5.5 + (i % 3) * 2.2;
+        obj = createMountainPeak(mh, mr, i);
+        obj.position.set(side * (12 + (i % 4) * 4.5), -0.4, zPos - 14);
+      } else {
+        const rockTex = makeNoiseTexture('#7c766e', '#524d47', 2, 2, i + 15);
+        obj = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.65 + (i % 3) * 0.35, 1),
+          new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.9 })
+        );
+        obj.position.set(side * (2.5 + ((i * 1.9) % 4.5)), 0.35, zPos);
+        obj.castShadow = true;
       }
     }
+
     sceneryGroup.add(obj);
     propsList.push(obj);
   }
@@ -1065,19 +1274,37 @@ async function initThreeScene(){
     const h = Math.max(160, container.clientHeight || 230);
 
     threeScene = new THREE.Scene();
-    threeCamera = new THREE.PerspectiveCamera(60, w / h, 0.1, 120);
+    threeCamera = new THREE.PerspectiveCamera(62, w / h, 0.1, 140);
     threeCamera.position.set(0, 1.65, 2);
 
-    const amb = new THREE.AmbientLight(0xffffff, 0.85);
-    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
-    dir.position.set(6, 12, 8);
-    threeScene.add(amb, dir);
+    // Realistischer lichtplan: lucht/grond-hemisphere + zonlicht met schaduwen
+    const hemi = new THREE.HemisphereLight(0xdbeeff, 0x475548, 0.95);
+    threeScene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xfff5e0, 1.35);
+    sun.position.set(10, 18, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 65;
+    const d = 24;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    threeScene.add(sun);
 
     threeRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
     threeRenderer.setSize(w, h);
     threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    threeRenderer.toneMappingExposure = 1.05;
+    threeRenderer.shadowMap.enabled = true;
+    threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.insertBefore(threeRenderer.domElement, container.firstChild);
 
+    lastSeenSteps = liveStats.steps || 0;
     buildScenery(document.getElementById('sceneTheme').value);
     animateThreeScene();
   }catch(e){
@@ -1087,38 +1314,58 @@ async function initThreeScene(){
 }
 
 function animateThreeScene(){
-  if(!vizOpen || !threeRenderer || !threeScene || !threeCamera) return;
+  if(!sceneOpen || !threeRenderer || !threeScene || !threeCamera) return;
   threeAnimId = requestAnimationFrame(animateThreeScene);
 
   const spd = liveStats.speed || 0;
   const hud = document.getElementById('sceneHud');
   if(hud) hud.textContent = spd.toFixed(1) + ' km/u • ' + liveStats.steps + ' stappen';
 
+  // Langzame wolkdrift
+  for(const cloud of cloudsList){
+    cloud.position.x += 0.008;
+    if(cloud.position.x > 42) cloud.position.x = -42;
+  }
+
+  // Koppel stapbeweging aan echte stappen indien aanwezig, anders aan snelheid
+  if(liveStats.steps > lastSeenSteps){
+    const deltaSteps = Math.min(5, liveStats.steps - lastSeenSteps);
+    lastSeenSteps = liveStats.steps;
+    bobPhase += deltaSteps * 1.15;
+  } else if(liveStats.steps < lastSeenSteps){
+    lastSeenSteps = liveStats.steps;
+  }
+
   if(spd > 0){
-    const stepMove = (spd / 3.6) * 0.22;
+    const stepMove = (spd / 3.6) * 0.24;
     walkDistanceAccum += stepMove;
-    bobPhase += spd * 0.12;
-    threeCamera.position.y = 1.65 + Math.sin(bobPhase) * 0.045;
+    if(!(liveStats.steps > 0)){
+      bobPhase += spd * 0.13;
+    }
+    threeCamera.position.y = 1.65 + Math.sin(bobPhase) * 0.05;
+    threeCamera.position.x = Math.cos(bobPhase * 0.5) * 0.025;
 
     for(const seg of pathSegments){
       seg.position.z += stepMove;
-      if(seg.position.z > 4) seg.position.z -= 60;
+      if(seg.position.z > 5) seg.position.z -= 72.8;
     }
     for(const obj of propsList){
       obj.position.z += stepMove;
-      if(obj.position.z > 4) obj.position.z -= 58;
+      if(obj.position.z > 6) obj.position.z -= 72;
     }
   } else {
     threeCamera.position.y = 1.65;
+    threeCamera.position.x = 0;
   }
 
   threeRenderer.render(threeScene, threeCamera);
 }
 
-function startViz(){
-  vizOpen = true;
-  const lbl = document.getElementById('vizStateLabel');
-  if(lbl) lbl.textContent = 'Actief';
+let chartOpen = false;
+let sceneOpen = false;
+
+function startChart(){
+  chartOpen = true;
   recordSpeedSample();
   drawSpeedChart();
   clearInterval(chartTimer);
@@ -1126,34 +1373,53 @@ function startViz(){
     recordSpeedSample();
     drawSpeedChart();
   }, 1000);
+}
+
+function stopChart(){
+  chartOpen = false;
+  clearInterval(chartTimer);
+  chartTimer = null;
+}
+
+function startScene(){
+  sceneOpen = true;
+  const lbl = document.getElementById('vizStateLabel');
+  if(lbl) lbl.textContent = 'Actief';
   initThreeScene().then(() => {
-    if(vizOpen && !threeAnimId) animateThreeScene();
+    if(sceneOpen && !threeAnimId) animateThreeScene();
   });
 }
 
-function stopViz(){
-  vizOpen = false;
+function stopScene(){
+  sceneOpen = false;
   const lbl = document.getElementById('vizStateLabel');
   if(lbl) lbl.textContent = 'Gepauzeerd';
-  clearInterval(chartTimer);
-  chartTimer = null;
   if(threeAnimId){
     cancelAnimationFrame(threeAnimId);
     threeAnimId = null;
   }
 }
 
-const vizDetails = document.getElementById('vizSection');
-if(vizDetails){
-  vizDetails.addEventListener('toggle', () => {
-    if(vizDetails.open) startViz();
-    else stopViz();
+const chartDetails = document.getElementById('chartSection');
+if(chartDetails){
+  chartDetails.addEventListener('toggle', () => {
+    if(chartDetails.open) startChart();
+    else stopChart();
   });
 }
+
+const sceneDetails = document.getElementById('sceneSection');
+if(sceneDetails){
+  sceneDetails.addEventListener('toggle', () => {
+    if(sceneDetails.open) startScene();
+    else stopScene();
+  });
+}
+
 const sceneThemeSel = document.getElementById('sceneTheme');
 if(sceneThemeSel){
   sceneThemeSel.addEventListener('change', () => {
-    if(vizOpen && threeScene) buildScenery(sceneThemeSel.value);
+    if(sceneOpen && threeScene) buildScenery(sceneThemeSel.value);
   });
 }
 
