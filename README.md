@@ -25,7 +25,7 @@ In deze repository vind je ook een interactieve layout-showcase (`walkingpad-lay
 
 ## Bestanden in dit project
 
-- `index.html` (of je actuele versie zoals `index_8.html`): De Web Bluetooth-bediening voor de WalkingPad.
+- `index.html`: De Web Bluetooth-bediening voor de WalkingPad.
 - `walkingpad-layout-mockups.html`: Interactieve layout-mockups (*Modern Glass Cockpit*, *Crisp Bento Studio* en *Zwevend PiP*) met live simulatie.
 - `README.md`: Deze projectdocumentatie.
 
