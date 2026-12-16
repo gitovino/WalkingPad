@@ -1056,10 +1056,7 @@ $('float').onclick = async () => {
 
     pipDoc = pip.document;
     pip.document.addEventListener('keydown', onKey);
-    // Let op: bestaande iframe NIET opnieuw aanmaken in about:blank PiP-document (voorkomt YouTube Error 153)
-    if(ytOpen && currentYtId && !$('ytContainer')?.querySelector('iframe')){
-      renderYtIframe(currentYtId);
-    }
+    if(ytOpen && currentYtId) renderYtIframe(currentYtId);
 
     pip.addEventListener('pagehide', () => {
       pipDoc = null;
@@ -1081,6 +1078,7 @@ $('float').onclick = async () => {
         ytSlot.remove();
       }
       renderPresetButtons();
+      if(ytOpen && currentYtId) renderYtIframe(currentYtId);
     });
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
@@ -1231,40 +1229,31 @@ function renderYtIframe(videoId){
   const container = $('ytContainer');
   const st = $('ytStatus');
   if(!container || !videoId) return;
-  container.innerHTML = "";
 
-  const isLocalFile = window.location.protocol === 'file:';
-  if(isLocalFile){
-    const ph = document.createElement('div');
-    ph.className = "yt-placeholder";
-    const msg = document.createElement('div');
-    msg.textContent = "YouTube blokkeert ingesloten video's vanaf file:// (Error 153). Open deze pagina via http://localhost of open de video rechtstreeks:";
-    const link = document.createElement('a');
-    link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.className = "yt-ext-link";
-    link.textContent = `Open video (${videoId}) op YouTube ↗`;
-    ph.append(msg, link);
-    container.appendChild(ph);
-    if(st) st.textContent = "Tip: start lokaal met 'python -m http.server' zodat YouTube embed werkt.";
-    return;
+  // Hergebruik of maak de ingesloten speler aan zonder origin-parameter die in PiP/afwijkende frames Error 153 kan triggeren
+  let iframe = container.querySelector('iframe');
+  const targetSrc = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?rel=0&playsinline=1&enablejsapi=1`;
+
+  if(!iframe){
+    container.innerHTML = "";
+    iframe = document.createElement('iframe');
+    iframe.title = "YouTube speler";
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    iframe.allowFullscreen = true;
+    container.appendChild(iframe);
   }
 
-  const targetDoc = (pipDoc && container.ownerDocument === pipDoc) ? pipDoc : document;
-  const iframe = targetDoc.createElement('iframe');
-  const params = new URLSearchParams({
-    rel: '0',
-    playsinline: '1',
-    origin: window.location.origin
-  });
-  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
-  iframe.title = "YouTube speler";
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
-  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-  iframe.allowFullscreen = true;
-  container.appendChild(iframe);
-  if(st) st.textContent = `Geladen: ${videoId}`;
+  if(iframe.getAttribute('data-video-id') !== videoId || !iframe.src){
+    iframe.setAttribute('data-video-id', videoId);
+    iframe.src = targetSrc;
+  }
+
+  if(st){
+    st.textContent = pipDoc
+      ? `Ingesloten speler actief in zwevend venster (${videoId}).`
+      : `Geladen: ${videoId}`;
+  }
 }
 
 function loadYouTubeVideo(){
@@ -1301,6 +1290,12 @@ if(ytDetails){
     if(ytOpen){
       if(currentYtId) renderYtIframe(currentYtId);
     } else {
+      const container = $('ytContainer');
+      const iframe = container && container.querySelector('iframe');
+      if(iframe){
+        iframe.removeAttribute('data-video-id');
+        iframe.src = 'about:blank';
+      }
       clearYtContainer();
     }
   });
