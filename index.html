@@ -229,75 +229,6 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
   </details>
 
   <details class="section extra">
-    <summary>Voorkeuren &amp; Doel op apparaat</summary>
-    <div style="display:grid;gap:10px">
-      <div class="grid2">
-        <div class="field">
-          <label for="prefMaxSpeed">Max. snelheid (km/u)</label>
-          <input id="prefMaxSpeed" type="number" min="1.0" max="10.0" step="0.1" value="6.0" disabled>
-        </div>
-        <div class="field">
-          <label for="prefStartSpeed">Startsnelheid (km/u)</label>
-          <input id="prefStartSpeed" type="number" min="0.5" max="6.0" step="0.1" value="0.5" disabled>
-        </div>
-        <div class="field">
-          <label for="prefStartType">Starttype</label>
-          <select id="prefStartType" disabled>
-            <option value="0">Standaard (direct)</option>
-            <option value="1">Intelli (adaptief)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefSensitivity">Gevoeligheid (Auto)</label>
-          <select id="prefSensitivity" disabled>
-            <option value="1">Hoog</option>
-            <option value="2" selected>Gemiddeld</option>
-            <option value="3">Laag</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefDisplay">Displayweergave</label>
-          <select id="prefDisplay" disabled>
-            <option value="0">Standaard</option>
-            <option value="1">Tijd &amp; Snelheid</option>
-            <option value="2">Afstand &amp; Stappen</option>
-            <option value="3">Alles roulerend</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefUnits">Eenheden</label>
-          <select id="prefUnits" disabled>
-            <option value="0">Kilometers (km)</option>
-            <option value="1">Mijlen (mi)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefChildLock">Kinderslot</label>
-          <select id="prefChildLock" disabled>
-            <option value="0">Uit</option>
-            <option value="1">Aan</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="prefHwTargetType">Apparaatdoel (hardware)</label>
-          <select id="prefHwTargetType" disabled>
-            <option value="0">Geen</option>
-            <option value="1">Tijd (min)</option>
-            <option value="2">Afstand (×10m)</option>
-            <option value="3">Calorieën (kcal)</option>
-            <option value="4">Stappen</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <input id="prefHwTargetVal" type="number" min="0" max="65535" placeholder="Doelwaarde (bijv. 30)" disabled>
-        <button id="savePrefs" type="button" class="primary" disabled>Voorkeuren toepassen</button>
-      </div>
-      <p class="hint">Vereist ondersteuning voor het KingSmith-protocol (0xFE00) op je loopband.</p>
-    </div>
-  </details>
-
-  <details class="section extra">
     <summary>Status &amp; Laatst opgeslagen sessie</summary>
     <div style="display:grid;gap:10px">
       <div class="row">
@@ -388,10 +319,6 @@ function showInfo(msg){ const el=$('info'); if(el) el.textContent = msg || ""; }
 function setEnabled(on){
   ['start','stop','minus','plus','slider','modeStandby','modeManual','modeAuto',
    'askCurState','askLastState'].forEach(i => { if($(i)) $(i).disabled = !on; });
-  const ksOn = on && !!ksWrite;
-  ['prefMaxSpeed','prefStartSpeed','prefStartType','prefSensitivity','prefDisplay',
-   'prefUnits','prefChildLock','prefHwTargetType','prefHwTargetVal','savePrefs']
-   .forEach(i => { if($(i)) $(i).disabled = !ksOn; });
   renderPresetButtons();
 }
 
@@ -522,39 +449,6 @@ const askCurrentState = () => {
 };
 const askLastState = () => ksWrite ? enqueueKs([0xF7, 0xA7, 0xAA]) : Promise.resolve();
 
-async function applyPreferences(){
-  if(!ksWrite){ showErr("Voorkeuren vereisen het WalkingPad (0xFE00) protocol."); return; }
-  showErr("");
-  const maxSpd   = Math.round(parseFloat($('prefMaxSpeed').value || 6.0) * 10);
-  const startSpd = Math.round(parseFloat($('prefStartSpeed').value || 0.5) * 10);
-  const startTyp = parseInt($('prefStartType').value, 10);
-  const sens     = parseInt($('prefSensitivity').value, 10);
-  const disp     = parseInt($('prefDisplay').value, 10);
-  const lock     = parseInt($('prefChildLock').value, 10);
-  const units    = parseInt($('prefUnits').value, 10);
-  const tgtType  = parseInt($('prefHwTargetType').value, 10);
-  const tgtVal   = parseInt($('prefHwTargetVal').value || 0, 10);
-
-  maxS = maxSpd / 10;
-  $('slider').max = maxS;
-  updateTarget(Math.min(target, maxS));
-  renderPresetButtons();
-  const unitLabel = units === 1 ? "mi" : "km";
-  $('speedUnit').textContent = unitLabel + "/u";
-  $('targetUnit').textContent = unitLabel + "/u";
-
-  await enqueueKs([0xF7, 0xA6, 0x01, maxSpd]);
-  await enqueueKs([0xF7, 0xA6, 0x02, startSpd]);
-  await enqueueKs([0xF7, 0xA6, 0x03, startTyp]);
-  await enqueueKs([0xF7, 0xA6, 0x04, sens]);
-  await enqueueKs([0xF7, 0xA6, 0x05, disp]);
-  await enqueueKs([0xF7, 0xA6, 0x06, lock]);
-  await enqueueKs([0xF7, 0xA6, 0x07, units]);
-  if(tgtType > 0 && tgtVal > 0){
-    await enqueueKs([0xF7, 0xA6, 0x08, tgtType, (tgtVal >> 8) & 0xFF, tgtVal & 0xFF]);
-  }
-  showInfo("Voorkeuren verstuurd naar de WalkingPad.");
-}
 
 function updateAutoStopLabel(){
   const m = parseInt($('stopTimeMin').value || 0, 10);
@@ -603,7 +497,7 @@ function updateModeUI(mode){
 }
 
 function renderStats(){
-  const unit = $('prefUnits') && $('prefUnits').value === "1" ? "mi" : "km";
+  const unit = "km";
   $('speed').textContent = liveStats.speed.toFixed(1);
   $('time').textContent  = Math.floor(liveStats.timeSec / 60) + ":" + String(liveStats.timeSec % 60).padStart(2,'0');
   $('dist').textContent  = liveStats.distKm.toFixed(2) + " " + unit;
@@ -880,7 +774,6 @@ $('minus').onclick       = () => changeSpeed(target - speedStep);
 $('plus').onclick        = () => changeSpeed(target + speedStep);
 $('slider').oninput      = e => updateTarget(parseFloat(e.target.value));
 $('slider').onchange     = e => changeSpeed(parseFloat(e.target.value));
-$('savePrefs').onclick   = () => applyPreferences();
 $('askCurState').onclick = () => askCurrentState();
 $('askLastState').onclick= () => askLastState();
 
