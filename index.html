@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Web Bluetooth afstandsbediening voor KingSmith WalkingPad loopbanden">
 <meta name="theme-color" content="#0e7a8a">
-<title>WalkingPad Bediening (v18)</title>
+<title>WalkingPad Bediening (v19)</title>
 <style>
 :root{
   --bg:#e8ecee; --panel:#f6f8f9; --ink:#1c2830; --muted:#5d6e78; --line:#c5cfd5;
@@ -46,6 +46,8 @@ h2{font-size:1rem;margin:0 0 8px;font-weight:600}
   main:not(.compact-main)>.col-right{grid-column:2;display:grid;gap:16px;align-content:start}
 }
 main.compact-main{max-width:420px;grid-template-columns:1fr;gap:12px}
+.title-row{display:flex;align-items:center;gap:8px}
+.ver-pill{font-size:.75rem;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);padding:1px 7px;border-radius:99px}
 .status{font-size:.85rem;color:var(--muted)}
 .status.on{color:var(--accent)}
 button,select,input[type=number]{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);
@@ -113,7 +115,10 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
 <main>
   <div class="top">
     <div>
-      <h1>WalkingPad</h1>
+      <div class="title-row">
+        <h1>WalkingPad</h1>
+        <span id="versionBadge" class="ver-pill">v19</span>
+      </div>
       <div id="status" class="status">Niet verbonden</div>
     </div>
     <div class="top-actions">
@@ -865,6 +870,7 @@ const onKey = e => {
     if(e.key === 'Escape'){
       listeningAction = null;
       renderShortcutUI();
+log("Gestart: WalkingPad Bediening v19");
       return;
     }
     if(['Shift','Control','Alt','Meta'].includes(e.key)) return;
