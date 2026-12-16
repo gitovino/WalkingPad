@@ -104,12 +104,14 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .compact details.section{padding:8px 12px;border-radius:10px}
 .compact details.section summary{font-size:.88rem}
 .compact details.section[open] summary{margin-bottom:8px}
-.compact .scene-wrap{height:155px}
-.compact button,.compact select,.compact input[type=number]{min-height:34px;padding:5px 9px;font-size:.88rem}
+.compact .yt-wrap{height:175px}
+.compact button,.compact select,.compact input[type=number],.compact input[type=text]{min-height:34px;padding:5px 9px;font-size:.88rem}
+input[type=text]{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px}
+input[type=text]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid var(--line);border-radius:8px;display:block}
-.scene-wrap{position:relative;width:100%;height:230px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.scene-wrap canvas{width:100%!important;height:100%!important;display:block}
-.scene-hud{position:absolute;left:10px;bottom:8px;background:rgba(12,15,17,.65);color:#e9f1f4;padding:3px 8px;border-radius:6px;font-size:.76rem;font-variant-numeric:tabular-nums;pointer-events:none}
+.yt-wrap{position:relative;width:100%;height:230px;background:#0c0f11;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.yt-wrap iframe{width:100%;height:100%;border:0;display:block}
+.yt-placeholder{color:var(--muted);font-size:.85rem;padding:12px;text-align:center}
 @media (prefers-reduced-motion:no-preference){button{transition:border-color .15s,background .15s}}
 </style>
 </head>
@@ -183,23 +185,20 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     </div>
   </details>
 
-  <details id="sceneSection" class="section extra">
-    <summary>3D wandeling</summary>
+  <details id="youtubeSection" class="section extra">
+    <summary>YouTube</summary>
     <div style="display:grid;gap:10px">
-      <div class="row" style="align-items:center">
-        <div class="field" style="flex:1">
-          <label for="sceneTheme">3D-omgeving</label>
-          <select id="sceneTheme">
-            <option value="mountains">Berglandschap</option>
-            <option value="city">Stad</option>
-            <option value="forest">Bosroute</option>
-          </select>
+      <div class="row" style="align-items:end">
+        <div class="field" style="flex:2;min-width:180px">
+          <label for="ytUrlInput">YouTube-link of video-ID</label>
+          <input id="ytUrlInput" type="text" placeholder="Bijv. https://youtu.be/... of dQw4w9WgXcQ">
         </div>
-        <div class="hint" id="vizStateLabel" style="text-align:right">Gepauzeerd</div>
+        <button id="ytLoadBtn" type="button" class="primary" style="flex:0 0 auto">Laden</button>
       </div>
-      <div class="scene-wrap" id="sceneContainer">
-        <div class="scene-hud" id="sceneHud">0.0 km/u • 0 stappen</div>
+      <div class="yt-wrap" id="ytContainer">
+        <div class="yt-placeholder" id="ytPlaceholder">Plak een YouTube-link of video-ID en klik op Laden.</div>
       </div>
+      <p class="hint" id="ytStatus">Klap in of uit om het venster te verbergen of te tonen.</p>
     </div>
   </details>
 
@@ -225,6 +224,75 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
         </div>
       </div>
       <div id="autoStopStatus" class="hint">Geen automatische stop actief.</div>
+    </div>
+  </details>
+
+  <details class="section extra">
+    <summary>Voorkeuren &amp; Doel op apparaat</summary>
+    <div style="display:grid;gap:10px">
+      <div class="grid2">
+        <div class="field">
+          <label for="prefMaxSpeed">Max. snelheid (km/u)</label>
+          <input id="prefMaxSpeed" type="number" min="1.0" max="10.0" step="0.1" value="6.0" disabled>
+        </div>
+        <div class="field">
+          <label for="prefStartSpeed">Startsnelheid (km/u)</label>
+          <input id="prefStartSpeed" type="number" min="0.5" max="6.0" step="0.1" value="0.5" disabled>
+        </div>
+        <div class="field">
+          <label for="prefStartType">Starttype</label>
+          <select id="prefStartType" disabled>
+            <option value="0">Standaard (direct)</option>
+            <option value="1">Intelli (adaptief)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefSensitivity">Gevoeligheid (Auto)</label>
+          <select id="prefSensitivity" disabled>
+            <option value="1">Hoog</option>
+            <option value="2" selected>Gemiddeld</option>
+            <option value="3">Laag</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefDisplay">Displayweergave</label>
+          <select id="prefDisplay" disabled>
+            <option value="0">Standaard</option>
+            <option value="1">Tijd &amp; Snelheid</option>
+            <option value="2">Afstand &amp; Stappen</option>
+            <option value="3">Alles roulerend</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefUnits">Eenheden</label>
+          <select id="prefUnits" disabled>
+            <option value="0">Kilometers (km)</option>
+            <option value="1">Mijlen (mi)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefChildLock">Kinderslot</label>
+          <select id="prefChildLock" disabled>
+            <option value="0">Uit</option>
+            <option value="1">Aan</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="prefHwTargetType">Apparaatdoel (hardware)</label>
+          <select id="prefHwTargetType" disabled>
+            <option value="0">Geen</option>
+            <option value="1">Tijd (min)</option>
+            <option value="2">Afstand (×10m)</option>
+            <option value="3">Calorieën (kcal)</option>
+            <option value="4">Stappen</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <input id="prefHwTargetVal" type="number" min="0" max="65535" placeholder="Doelwaarde (bijv. 30)" disabled>
+        <button id="savePrefs" type="button" class="primary" disabled>Voorkeuren toepassen</button>
+      </div>
+      <p class="hint">Vereist ondersteuning voor het KingSmith-protocol (0xFE00) op je loopband.</p>
     </div>
   </details>
 
@@ -306,7 +374,7 @@ let reconnectTimer = null;
 let reconnectAttempt = 0;
 
 let chartOpen = false;
-let sceneOpen = false;
+let ytOpen = false;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = a => Array.from(a).map(b => b.toString(16).padStart(2,'0')).join(' ');
@@ -319,6 +387,10 @@ function showInfo(msg){ const el=$('info'); if(el) el.textContent = msg || ""; }
 function setEnabled(on){
   ['start','stop','minus','plus','slider','modeStandby','modeManual','modeAuto',
    'askCurState','askLastState'].forEach(i => { if($(i)) $(i).disabled = !on; });
+  const ksOn = on && !!ksWrite;
+  ['prefMaxSpeed','prefStartSpeed','prefStartType','prefSensitivity','prefDisplay',
+   'prefUnits','prefChildLock','prefHwTargetType','prefHwTargetVal','savePrefs']
+   .forEach(i => { if($(i)) $(i).disabled = !ksOn; });
   renderPresetButtons();
 }
 
@@ -449,6 +521,39 @@ const askCurrentState = () => {
 };
 const askLastState = () => ksWrite ? enqueueKs([0xF7, 0xA7, 0xAA]) : Promise.resolve();
 
+async function applyPreferences(){
+  if(!ksWrite){ showErr("Voorkeuren vereisen het WalkingPad (0xFE00) protocol."); return; }
+  showErr("");
+  const maxSpd   = Math.round(parseFloat($('prefMaxSpeed').value || 6.0) * 10);
+  const startSpd = Math.round(parseFloat($('prefStartSpeed').value || 0.5) * 10);
+  const startTyp = parseInt($('prefStartType').value, 10);
+  const sens     = parseInt($('prefSensitivity').value, 10);
+  const disp     = parseInt($('prefDisplay').value, 10);
+  const lock     = parseInt($('prefChildLock').value, 10);
+  const units    = parseInt($('prefUnits').value, 10);
+  const tgtType  = parseInt($('prefHwTargetType').value, 10);
+  const tgtVal   = parseInt($('prefHwTargetVal').value || 0, 10);
+
+  maxS = maxSpd / 10;
+  $('slider').max = maxS;
+  updateTarget(Math.min(target, maxS));
+  renderPresetButtons();
+  const unitLabel = units === 1 ? "mi" : "km";
+  $('speedUnit').textContent = unitLabel + "/u";
+  $('targetUnit').textContent = unitLabel + "/u";
+
+  await enqueueKs([0xF7, 0xA6, 0x01, maxSpd]);
+  await enqueueKs([0xF7, 0xA6, 0x02, startSpd]);
+  await enqueueKs([0xF7, 0xA6, 0x03, startTyp]);
+  await enqueueKs([0xF7, 0xA6, 0x04, sens]);
+  await enqueueKs([0xF7, 0xA6, 0x05, disp]);
+  await enqueueKs([0xF7, 0xA6, 0x06, lock]);
+  await enqueueKs([0xF7, 0xA6, 0x07, units]);
+  if(tgtType > 0 && tgtVal > 0){
+    await enqueueKs([0xF7, 0xA6, 0x08, tgtType, (tgtVal >> 8) & 0xFF, tgtVal & 0xFF]);
+  }
+  showInfo("Voorkeuren verstuurd naar de WalkingPad.");
+}
 
 function updateAutoStopLabel(){
   const m = parseInt($('stopTimeMin').value || 0, 10);
@@ -497,7 +602,7 @@ function updateModeUI(mode){
 }
 
 function renderStats(){
-  const unit = "km";
+  const unit = $('prefUnits') && $('prefUnits').value === "1" ? "mi" : "km";
   $('speed').textContent = liveStats.speed.toFixed(1);
   $('time').textContent  = Math.floor(liveStats.timeSec / 60) + ":" + String(liveStats.timeSec % 60).padStart(2,'0');
   $('dist').textContent  = liveStats.distKm.toFixed(2) + " " + unit;
@@ -774,6 +879,7 @@ $('minus').onclick       = () => changeSpeed(target - speedStep);
 $('plus').onclick        = () => changeSpeed(target + speedStep);
 $('slider').oninput      = e => updateTarget(parseFloat(e.target.value));
 $('slider').onchange     = e => changeSpeed(parseFloat(e.target.value));
+$('savePrefs').onclick   = () => applyPreferences();
 $('askCurState').onclick = () => askCurrentState();
 $('askLastState').onclick= () => askLastState();
 
@@ -1007,49 +1113,9 @@ if(window.matchMedia){
   });
 }
 
-window.addEventListener('resize', () => { if(chartOpen) drawSpeedChart(); if(sceneOpen) resizeThreeScene(); });
+window.addEventListener('resize', () => { if(chartOpen) drawSpeedChart(); });
 
 // --- Zwevend venster (1 kolom, inclusief 3D wandeling & schoon terugzetten) ---
-function getActiveVizWin(){
-  return (pipDoc && pipDoc.defaultView) ? pipDoc.defaultView : window;
-}
-
-function rebuildThreeRenderer(){
-  if(threeAnimId){ cancelAnimationFrame(threeAnimId); threeAnimId = null; }
-  if(threeRenderer){
-    try{ threeRenderer.dispose(); }catch(_){}
-    if(threeRenderer.domElement && threeRenderer.domElement.parentNode){
-      threeRenderer.domElement.parentNode.removeChild(threeRenderer.domElement);
-    }
-  }
-  threeRenderer = null;
-  threeScene = null;
-  threeCamera = null;
-  sceneryGroup = null;
-  pathSegments = [];
-  propsList = [];
-  cloudsList = [];
-  if(sceneOpen){
-    const vizWin = getActiveVizWin();
-    vizWin.requestAnimationFrame(() => {
-      if(sceneOpen) startScene();
-    });
-  }
-}
-
-function resizeThreeScene(){
-  const container = $('sceneContainer');
-  if(!threeRenderer || !threeCamera || !container) return;
-  const rect = container.getBoundingClientRect();
-  const w = Math.max(220, Math.round(rect.width || container.clientWidth || 380));
-  const h = Math.max(140, Math.round(rect.height || container.clientHeight || 165));
-  const vizWin = getActiveVizWin();
-  threeRenderer.setPixelRatio(Math.min(vizWin.devicePixelRatio || window.devicePixelRatio || 1, 2));
-  threeCamera.aspect = w / h;
-  threeCamera.updateProjectionMatrix();
-  threeRenderer.setSize(w, h, false);
-}
-
 $('float').onclick = async () => {
   if(!('documentPictureInPicture' in window)){ showErr("Zwevend venster werkt alleen in Chrome of Edge (116+)."); return; }
   if(pipDoc) return;
@@ -1072,63 +1138,61 @@ $('float').onclick = async () => {
 
     const mainEl = document.querySelector('main');
     const panel = document.getElementById('panel');
-    const sceneSec = document.getElementById('sceneSection');
+    const ytSec = document.getElementById('youtubeSection');
     const panelSlot = document.createComment('panel-slot');
-    const sceneSlot = document.createComment('scene-slot');
+    const ytSlot = document.createComment('yt-slot');
 
     panel.parentNode.insertBefore(panelSlot, panel);
-    if(sceneSec && sceneSec.parentNode){
-      sceneSec.parentNode.insertBefore(sceneSlot, sceneSec);
+    if(ytSec && ytSec.parentNode){
+      ytSec.parentNode.insertBefore(ytSlot, ytSec);
     }
 
     mainEl.classList.add('compact-main');
     panel.classList.add('compact');
     panel.style.gridTemplateColumns = "1fr";
-    if(sceneSec){
-      sceneSec.classList.add('compact');
-      sceneSec.style.gridColumn = "1 / -1";
-      sceneSec.style.width = "100%";
+    if(ytSec){
+      ytSec.classList.add('compact');
+      ytSec.style.gridColumn = "1 / -1";
+      ytSec.style.width = "100%";
     }
 
     pip.document.body.append(panel);
-    if(sceneSec) pip.document.body.append(sceneSec);
+    if(ytSec) pip.document.body.append(ytSec);
 
     pipDoc = pip.document;
     pip.document.addEventListener('keydown', onKey);
-    if(sceneOpen) rebuildThreeRenderer();
+    if(ytOpen && currentYtId) renderYtIframe(currentYtId);
 
     pip.addEventListener('pagehide', () => {
       pipDoc = null;
       mainEl.classList.remove('compact-main');
       panel.classList.remove('compact');
       panel.style.gridTemplateColumns = "";
-      if(sceneSec){
-        sceneSec.classList.remove('compact');
-        sceneSec.style.gridColumn = "";
-        sceneSec.style.width = "";
+      if(ytSec){
+        ytSec.classList.remove('compact');
+        ytSec.style.gridColumn = "";
+        ytSec.style.width = "";
       }
 
       if(panelSlot.parentNode){
         panelSlot.parentNode.insertBefore(panel, panelSlot);
         panelSlot.remove();
       }
-      if(sceneSec && sceneSlot.parentNode){
-        sceneSlot.parentNode.insertBefore(sceneSec, sceneSlot);
-        sceneSlot.remove();
+      if(ytSec && ytSlot.parentNode){
+        ytSlot.parentNode.insertBefore(ytSec, ytSlot);
+        ytSlot.remove();
       }
       renderPresetButtons();
-      if(sceneOpen) rebuildThreeRenderer();
+      if(ytOpen && currentYtId) renderYtIframe(currentYtId);
     });
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
 
-// --- Live grafiek & 3D meewandelweergave ---
+// --- Live grafiek & Inklapbare YouTube ---
 let speedHistory = [];
 let lastChartSampleTime = 0;
 let chartTimer = null;
-let threeRenderer = null, threeScene = null, threeCamera = null, threeAnimId = null;
-let sceneryGroup = null, pathSegments = [], propsList = [], cloudsList = [];
-let walkDistanceAccum = 0, bobPhase = 0, lastSeenSteps = 0;
+let currentYtId = "";
 
 function recordSpeedSample(){
   const now = Date.now();
@@ -1208,489 +1272,6 @@ function drawSpeedChart(){
   ctx.restore();
 }
 
-function makeNoiseTexture(baseHex, grainHex, repeatX, repeatY, seed = 1){
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 256, 256);
-
-  let s = seed * 9301 + 49297;
-  const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-
-  for(let i = 0; i < 3600; i++){
-    const x = rand() * 256;
-    const y = rand() * 256;
-    const r = 0.6 + rand() * 2.2;
-    ctx.fillStyle = grainHex;
-    ctx.globalAlpha = 0.08 + rand() * 0.15;
-    ctx.fillRect(x, y, r, r);
-  }
-  ctx.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeatX, repeatY);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeRoadTexture(theme){
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 512;
-  const ctx = c.getContext('2d');
-  if(theme === 'city'){
-    ctx.fillStyle = '#333b45';
-    ctx.fillRect(0, 0, 256, 512);
-    ctx.fillStyle = '#6c7785';
-    ctx.fillRect(0, 0, 18, 512);
-    ctx.fillRect(238, 0, 18, 512);
-    ctx.fillStyle = '#f2d06b';
-    for(let y = 24; y < 512; y += 96){
-      ctx.fillRect(125, y, 6, 44);
-    }
-  } else if(theme === 'forest'){
-    ctx.fillStyle = '#7a5c3e';
-    ctx.fillRect(0, 0, 256, 512);
-  } else {
-    ctx.fillStyle = '#9c8668';
-    ctx.fillRect(0, 0, 256, 512);
-  }
-
-  for(let i = 0; i < 4200; i++){
-    const x = (i * 73) % 256;
-    const y = (i * 137) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.14)';
-    ctx.fillRect(x, y, 2, 2);
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 3);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeBuildingFacadeTexture(seed){
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 512;
-  const ctx = c.getContext('2d');
-  const palettes = ['#47627c', '#6a5648', '#3e635b', '#6d5e7a'];
-  ctx.fillStyle = palettes[seed % palettes.length];
-  ctx.fillRect(0, 0, 256, 512);
-
-  const cols = 4, rows = 8;
-  const padX = 22, gapX = 56, padY = 24, gapY = 58;
-  for(let r = 0; r < rows; r++){
-    for(let col = 0; col < cols; col++){
-      const x = padX + col * gapX;
-      const y = padY + r * gapY;
-      const lit = ((r * 5 + col * 3 + seed) % 5) === 0;
-      ctx.fillStyle = lit ? '#ffe082' : '#1f2d3a';
-      ctx.fillRect(x, y, 24, 32);
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, 24, 32);
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createRealisticTree(seed){
-  const group = new THREE.Group();
-  const barkTex = makeNoiseTexture('#6b4628', '#382210', 1, 3, seed + 11);
-  const leafTex = makeNoiseTexture('#378742', '#1f5927', 2, 2, seed + 29);
-
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.2, 1.5, 9),
-    new THREE.MeshStandardMaterial({ map: barkTex, roughness: 0.9 })
-  );
-  trunk.position.y = 0.75;
-  trunk.castShadow = true;
-  group.add(trunk);
-
-  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.75 });
-  const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), leafMat);
-  c1.position.set(0, 2.0, 0);
-  c1.scale.set(1.05, 0.85, 1.05);
-  c1.castShadow = true;
-
-  const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.72, 1), leafMat);
-  c2.position.set(0.32, 2.55, 0.15);
-  c2.castShadow = true;
-
-  const c3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 1), leafMat);
-  c3.position.set(-0.28, 2.4, -0.18);
-  c3.castShadow = true;
-
-  group.add(c1, c2, c3);
-  return group;
-}
-
-function pseudoNoise2D(x, z, seed){
-  const n = Math.sin(x * 12.9898 + z * 78.233 + seed * 37.719) * 43758.5453;
-  return n - Math.floor(n);
-}
-
-function smoothNoise2D(x, z, seed){
-  const ix = Math.floor(x), iz = Math.floor(z);
-  const fx = x - ix, fz = z - iz;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uz = fz * fz * (3 - 2 * fz);
-  const a = pseudoNoise2D(ix, iz, seed);
-  const b = pseudoNoise2D(ix + 1, iz, seed);
-  const c = pseudoNoise2D(ix, iz + 1, seed);
-  const d = pseudoNoise2D(ix + 1, iz + 1, seed);
-  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
-}
-
-function fbm2D(x, z, seed){
-  let val = 0, amp = 0.5, freq = 1;
-  for(let i = 0; i < 4; i++){
-    val += amp * smoothNoise2D(x * freq, z * freq, seed + i * 17);
-    freq *= 2.03;
-    amp *= 0.5;
-  }
-  return val;
-}
-
-function createMountainPeak(height, radius, seed){
-  const g = new THREE.Group();
-  const radialSegs = 36;
-  const heightSegs = 18;
-  const geom = new THREE.ConeGeometry(radius, height, radialSegs, heightSegs, false);
-  const pos = geom.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-
-  const cGrass = new THREE.Color('#4f8a43');
-  const cRock  = new THREE.Color('#8c7b6b');
-  const cSnow  = new THREE.Color('#f7fbff');
-  const tmpCol = new THREE.Color();
-
-  for(let i = 0; i < pos.count; i++){
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-
-    const hNorm = Math.max(0, Math.min(1, (y + height / 2) / height));
-    const n1 = fbm2D(x * 0.22 + seed * 3.1, z * 0.22 - seed * 1.7, seed);
-    const n2 = fbm2D(x * 0.55 - seed * 2.3, z * 0.55 + seed * 4.2, seed + 41);
-
-    const radialScale = 1 + ((n1 - 0.5) * 0.52 + (n2 - 0.5) * 0.22) * (1 - hNorm * 0.35);
-    x *= radialScale;
-    z *= radialScale;
-
-    const ridgeOffset = ((n1 - 0.5) * 1.4 + (n2 - 0.5) * 0.6) * hNorm * (1 - hNorm * 0.65);
-    y += ridgeOffset;
-
-    pos.setXYZ(i, x, y, z);
-
-    const snowLine = 0.68 + (n2 - 0.5) * 0.14;
-    const rockLine = 0.22 + (n1 - 0.5) * 0.14;
-    if(height > 8.0 && hNorm > snowLine){
-      const t = Math.min(1, (hNorm - snowLine) / 0.14);
-      tmpCol.copy(cRock).lerp(cSnow, t);
-    } else if(hNorm > rockLine){
-      const t = Math.min(1, (hNorm - rockLine) / 0.22);
-      tmpCol.copy(cGrass).lerp(cRock, t);
-    } else {
-      tmpCol.copy(cGrass);
-    }
-    const shade = 0.9 + n2 * 0.22;
-    colors[i * 3]     = Math.min(1, tmpCol.r * shade);
-    colors[i * 3 + 1] = Math.min(1, tmpCol.g * shade);
-    colors[i * 3 + 2] = Math.min(1, tmpCol.b * shade);
-  }
-
-  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geom.computeVertexNormals();
-
-  const rockTex = makeNoiseTexture('#ffffff', '#e2d8cc', 3, 3, seed + 5);
-  const peakMesh = new THREE.Mesh(
-    geom,
-    new THREE.MeshStandardMaterial({
-      map: rockTex,
-      vertexColors: true,
-      roughness: 0.85,
-      metalness: 0.02
-    })
-  );
-  peakMesh.position.y = height / 2 - 0.15;
-  peakMesh.castShadow = true;
-  peakMesh.receiveShadow = true;
-  g.add(peakMesh);
-  return g;
-}
-
-function createNaturalRock(baseRadius, seed){
-  const geom = new THREE.IcosahedronGeometry(baseRadius, 2);
-  const pos = geom.attributes.position;
-  for(let i = 0; i < pos.count; i++){
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-    const n = fbm2D(x * 1.9 + seed, z * 1.9 - seed, seed + 19);
-    const factor = 0.72 + n * 0.55;
-    x *= factor;
-    z *= factor;
-    y = y < 0 ? y * 0.55 : y * (0.68 + n * 0.45);
-    pos.setXYZ(i, x, y, z);
-  }
-  geom.computeVertexNormals();
-  const rockTex = makeNoiseTexture('#968878', '#5e5347', 2, 2, seed + 15);
-  const mesh = new THREE.Mesh(
-    geom,
-    new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.88 })
-  );
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function createStreetLamp(){
-  const lamp = new THREE.Group();
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.06, 0.09, 3.6, 8),
-    new THREE.MeshStandardMaterial({ color: 0x2c3540, metalness: 0.65, roughness: 0.35 })
-  );
-  pole.position.y = 1.8;
-  pole.castShadow = true;
-
-  const arm = new THREE.Mesh(
-    new THREE.BoxGeometry(0.75, 0.07, 0.07),
-    new THREE.MeshStandardMaterial({ color: 0x2c3540, metalness: 0.65, roughness: 0.35 })
-  );
-  arm.position.set(0.32, 3.58, 0);
-
-  const bulb = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.08, 0.18),
-    new THREE.MeshStandardMaterial({ color: 0xffe8a3, emissive: 0xffd269, emissiveIntensity: 1.5 })
-  );
-  bulb.position.set(0.58, 3.52, 0);
-  lamp.add(pole, arm, bulb);
-  return lamp;
-}
-
-function buildScenery(theme){
-  if(!threeScene) return;
-  if(sceneryGroup){
-    threeScene.remove(sceneryGroup);
-  }
-  sceneryGroup = new THREE.Group();
-  pathSegments = [];
-  propsList = [];
-  cloudsList = [];
-
-  const isCity = theme === 'city';
-  const isForest = theme === 'forest';
-
-  const skyColor = isCity ? 0x2a3b4e : (isForest ? 0x8cc49e : 0x7ec0ee);
-  const fogColor = isCity ? 0x34495e : (isForest ? 0x9cd0ad : 0x9fd3f5);
-  const groundBase = isCity ? '#3c4654' : (isForest ? '#386e37' : '#588c44');
-  const groundGrain = isCity ? '#1d242e' : (isForest ? '#1d401c' : '#355c27');
-
-  threeScene.background = new THREE.Color(skyColor);
-  threeScene.fog = new THREE.FogExp2(fogColor, isCity ? 0.02 : 0.015);
-
-  const groundTex = makeNoiseTexture(groundBase, groundGrain, 24, 28, isCity ? 1 : (isForest ? 2 : 3));
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 140),
-    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.9 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.02, -45);
-  ground.receiveShadow = true;
-  sceneryGroup.add(ground);
-
-  const roadTex = makeRoadTexture(theme);
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
-  for(let i = 0; i < 14; i++){
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.06, 5.2), roadMat);
-    seg.position.set(0, 0.02, -i * 5.2);
-    seg.receiveShadow = true;
-    sceneryGroup.add(seg);
-    pathSegments.push(seg);
-  }
-
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, transparent: true, opacity: 0.85 });
-  for(let c = 0; c < 8; c++){
-    const cloud = new THREE.Group();
-    const p1 = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 1), cloudMat);
-    const p2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 1), cloudMat);
-    p2.position.set(1.9, -0.2, 0.3);
-    const p3 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 1), cloudMat);
-    p3.position.set(-1.8, -0.3, -0.2);
-    cloud.add(p1, p2, p3);
-    cloud.position.set(((c - 3.5) * 9), 15 + (c % 3) * 2.2, -22 - (c % 4) * 12);
-    sceneryGroup.add(cloud);
-    cloudsList.push(cloud);
-  }
-
-  for(let i = 0; i < 24; i++){
-    const side = i % 2 === 0 ? -1 : 1;
-    const zPos = -i * 3.0 - 2;
-    let obj;
-
-    if(isCity){
-      if(i % 4 === 0){
-        obj = createStreetLamp();
-        obj.position.set(side * 2.05, 0, zPos);
-        if(side > 0) obj.rotation.y = Math.PI;
-      } else {
-        const bh = 4.5 + ((i * 5) % 8);
-        const bw = 3.2 + (i % 2) * 0.9;
-        const bd = 3.0;
-        const wallTex = makeBuildingFacadeTexture(i + 1);
-        obj = new THREE.Mesh(
-          new THREE.BoxGeometry(bw, bh, bd),
-          new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.65, metalness: 0.08 })
-        );
-        obj.position.set(side * (4.6 + (i % 3) * 0.6), bh / 2, zPos);
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-      }
-    } else if(isForest){
-      if(i % 5 === 0){
-        obj = new THREE.Mesh(
-          new THREE.DodecahedronGeometry(0.65 + (i % 2) * 0.25, 1),
-          new THREE.MeshStandardMaterial({ color: 0x459c47, roughness: 0.82 })
-        );
-        obj.position.set(side * 2.35, 0.35, zPos);
-      } else {
-        obj = createRealisticTree(i);
-        const scale = 0.85 + ((i * 19) % 5) * 0.12;
-        obj.scale.setScalar(scale);
-        obj.position.set(side * (2.9 + ((i * 1.7) % 6.5)), 0, zPos);
-      }
-    } else {
-      if(i % 3 === 0){
-        const mh = 7.5 + ((i * 7) % 9);
-        const mr = 5.5 + (i % 3) * 2.2;
-        obj = createMountainPeak(mh, mr, i);
-        obj.position.set(side * (12 + (i % 4) * 4.5), -0.4, zPos - 14);
-      } else {
-        obj = createNaturalRock(0.55 + (i % 3) * 0.25, i + 15);
-        obj.position.set(side * (2.5 + ((i * 1.9) % 4.5)), 0.18, zPos);
-      }
-    }
-
-    sceneryGroup.add(obj);
-    propsList.push(obj);
-  }
-
-  threeScene.add(sceneryGroup);
-}
-
-async function initThreeScene(){
-  if(threeRenderer) return;
-  const container = $('sceneContainer');
-  if(!container) return;
-
-  try{
-    const THREE_MOD = await import('https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js');
-    window.THREE = THREE_MOD;
-    const rect = container.getBoundingClientRect();
-    const w = Math.max(240, Math.round(rect.width || container.clientWidth || 440));
-    const h = Math.max(150, Math.round(rect.height || container.clientHeight || 230));
-
-    threeScene = new THREE.Scene();
-    threeCamera = new THREE.PerspectiveCamera(62, w / h, 0.1, 140);
-    threeCamera.position.set(0, 1.65, 2);
-
-    const hemi = new THREE.HemisphereLight(0xe6f4ff, 0x566b52, 1.15);
-    threeScene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xfff7e6, 1.5);
-    sun.position.set(10, 18, 12);
-    sun.castShadow = true;
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
-    sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 65;
-    const d = 24;
-    sun.shadow.camera.left = -d;
-    sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d;
-    sun.shadow.camera.bottom = -d;
-    threeScene.add(sun);
-
-    threeRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-    const vizWin = getActiveVizWin();
-    threeRenderer.setPixelRatio(Math.min(vizWin.devicePixelRatio || window.devicePixelRatio || 1, 2));
-    threeRenderer.setSize(w, h, false);
-    threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    threeRenderer.toneMappingExposure = 1.08;
-    threeRenderer.shadowMap.enabled = true;
-    threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    threeRenderer.domElement.addEventListener('webglcontextlost', ev => {
-      ev.preventDefault();
-      rebuildThreeRenderer();
-    }, false);
-    container.insertBefore(threeRenderer.domElement, container.firstChild);
-
-    lastSeenSteps = liveStats.steps || 0;
-    const themeEl = $('sceneTheme');
-    buildScenery(themeEl ? themeEl.value : 'mountains');
-    if(sceneOpen && threeRenderer && threeScene && threeCamera){
-      threeRenderer.render(threeScene, threeCamera);
-    }
-  }catch(e){
-    const lbl = document.getElementById('vizStateLabel');
-    if(lbl) lbl.textContent = '3D niet beschikbaar (' + e.message + ')';
-  }
-}
-
-function animateThreeScene(){
-  if(!sceneOpen || !threeRenderer || !threeScene || !threeCamera) return;
-  threeAnimId = requestAnimationFrame(animateThreeScene);
-
-  const spd = liveStats.speed || 0;
-  const hud = document.getElementById('sceneHud');
-  if(hud) hud.textContent = spd.toFixed(1) + ' km/u • ' + liveStats.steps + ' stappen';
-
-  for(const cloud of cloudsList){
-    cloud.position.x += 0.008;
-    if(cloud.position.x > 42) cloud.position.x = -42;
-  }
-
-  if(liveStats.steps > lastSeenSteps){
-    const deltaSteps = Math.min(5, liveStats.steps - lastSeenSteps);
-    lastSeenSteps = liveStats.steps;
-    bobPhase += deltaSteps * 1.15;
-  } else if(liveStats.steps < lastSeenSteps){
-    lastSeenSteps = liveStats.steps;
-  }
-
-  if(spd > 0){
-    const stepMove = (spd / 3.6) * 0.24;
-    walkDistanceAccum += stepMove;
-    if(!(liveStats.steps > 0)){
-      bobPhase += spd * 0.13;
-    }
-    threeCamera.position.y = 1.65 + Math.sin(bobPhase) * 0.05;
-    threeCamera.position.x = Math.cos(bobPhase * 0.5) * 0.025;
-
-    for(const seg of pathSegments){
-      seg.position.z += stepMove;
-      if(seg.position.z > 5) seg.position.z -= 72.8;
-    }
-    for(const obj of propsList){
-      obj.position.z += stepMove;
-      if(obj.position.z > 6) obj.position.z -= 72;
-    }
-  } else {
-    threeCamera.position.y = 1.65;
-    threeCamera.position.x = 0;
-  }
-
-  threeRenderer.render(threeScene, threeCamera);
-}
-
 function startChart(){
   chartOpen = true;
   recordSpeedSample();
@@ -1708,28 +1289,6 @@ function stopChart(){
   chartTimer = null;
 }
 
-function startScene(){
-  sceneOpen = true;
-  const lbl = document.getElementById('vizStateLabel');
-  if(lbl) lbl.textContent = 'Actief';
-  initThreeScene().then(() => {
-    if(!sceneOpen || !threeRenderer || !threeScene || !threeCamera) return;
-    resizeThreeScene();
-    threeRenderer.render(threeScene, threeCamera);
-    if(!threeAnimId) animateThreeScene();
-  });
-}
-
-function stopScene(){
-  sceneOpen = false;
-  const lbl = document.getElementById('vizStateLabel');
-  if(lbl) lbl.textContent = 'Gepauzeerd';
-  if(threeAnimId){
-    cancelAnimationFrame(threeAnimId);
-    threeAnimId = null;
-  }
-}
-
 const chartDetails = document.getElementById('chartSection');
 if(chartDetails){
   chartDetails.addEventListener('toggle', () => {
@@ -1738,18 +1297,89 @@ if(chartDetails){
   });
 }
 
-const sceneDetails = document.getElementById('sceneSection');
-if(sceneDetails){
-  sceneDetails.addEventListener('toggle', () => {
-    if(sceneDetails.open) startScene();
-    else stopScene();
+function extractYouTubeId(raw){
+  if(!raw) return "";
+  const trimmed = raw.trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try{
+    const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
+    if(url.hostname.includes('youtu.be')){
+      const seg = url.pathname.replace(/^\/+/, '').split('/')[0];
+      if(/^[A-Za-z0-9_-]{11}$/.test(seg)) return seg;
+    }
+    const vParam = url.searchParams.get('v');
+    if(vParam && /^[A-Za-z0-9_-]{11}$/.test(vParam)) return vParam;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const embedIdx = parts.findIndex(p => p === 'embed' || p === 'shorts' || p === 'live' || p === 'v');
+    if(embedIdx !== -1 && parts[embedIdx + 1] && /^[A-Za-z0-9_-]{11}$/.test(parts[embedIdx + 1])){
+      return parts[embedIdx + 1];
+    }
+  }catch(_){}
+  const fallback = trimmed.match(/(?:v=|\/)([A-Za-z0-9_-]{11})(?:[?&/#]|$)/);
+  return fallback ? fallback[1] : "";
+}
+
+function clearYtContainer(){
+  const container = $('ytContainer');
+  if(!container) return;
+  container.innerHTML = "";
+  const ph = document.createElement('div');
+  ph.className = "yt-placeholder";
+  ph.id = "ytPlaceholder";
+  ph.textContent = "Plak een YouTube-link of video-ID en klik op Laden.";
+  container.appendChild(ph);
+}
+
+function renderYtIframe(videoId){
+  const container = $('ytContainer');
+  const st = $('ytStatus');
+  if(!container || !videoId) return;
+  container.innerHTML = "";
+  const iframe = document.createElement('iframe');
+  iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0`;
+  iframe.title = "YouTube speler";
+  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.allowFullscreen = true;
+  container.appendChild(iframe);
+  if(st) st.textContent = `Geladen: ${videoId}`;
+}
+
+function loadYouTubeVideo(){
+  const input = $('ytUrlInput');
+  const st = $('ytStatus');
+  const id = extractYouTubeId(input ? input.value : "");
+  if(!id){
+    if(st) st.textContent = "Geen geldige YouTube-link of video-ID herkend.";
+    return;
+  }
+  currentYtId = id;
+  if(ytOpen) renderYtIframe(id);
+  else if(st) st.textContent = `Video ${id} klaar — klap YouTube open om af te spelen.`;
+}
+
+const ytLoadBtn = document.getElementById('ytLoadBtn');
+if(ytLoadBtn){
+  ytLoadBtn.addEventListener('click', loadYouTubeVideo);
+}
+const ytUrlInput = document.getElementById('ytUrlInput');
+if(ytUrlInput){
+  ytUrlInput.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      loadYouTubeVideo();
+    }
   });
 }
 
-const sceneThemeSel = document.getElementById('sceneTheme');
-if(sceneThemeSel){
-  sceneThemeSel.addEventListener('change', () => {
-    if(sceneOpen && threeScene){ const tEl = $('sceneTheme'); buildScenery(tEl ? tEl.value : sceneThemeSel.value); }
+const ytDetails = document.getElementById('youtubeSection');
+if(ytDetails){
+  ytDetails.addEventListener('toggle', () => {
+    ytOpen = ytDetails.open;
+    if(ytOpen){
+      if(currentYtId) renderYtIframe(currentYtId);
+    } else {
+      clearYtContainer();
+    }
   });
 }
 </script>
