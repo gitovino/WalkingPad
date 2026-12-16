@@ -1230,29 +1230,19 @@ function renderYtIframe(videoId){
   const st = $('ytStatus');
   if(!container || !videoId) return;
 
-  // Hergebruik of maak de ingesloten speler aan zonder origin-parameter die in PiP/afwijkende frames Error 153 kan triggeren
-  let iframe = container.querySelector('iframe');
-  const targetSrc = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?rel=0&playsinline=1&enablejsapi=1`;
-
-  if(!iframe){
-    container.innerHTML = "";
-    iframe = document.createElement('iframe');
-    iframe.title = "YouTube speler";
-    iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-    iframe.allowFullscreen = true;
-    container.appendChild(iframe);
-  }
-
-  if(iframe.getAttribute('data-video-id') !== videoId || !iframe.src){
-    iframe.setAttribute('data-video-id', videoId);
-    iframe.src = targetSrc;
-  }
+  container.innerHTML = "";
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('data-video-id', videoId);
+  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?rel=0&playsinline=1`;
+  iframe.title = "YouTube video player";
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+  iframe.allowFullscreen = true;
+  container.appendChild(iframe);
 
   if(st){
-    st.textContent = pipDoc
-      ? `Ingesloten speler actief in zwevend venster (${videoId}).`
-      : `Geladen: ${videoId}`;
+    const protoNote = window.location.protocol === 'file:' ? " (let op: via file:// kan YouTube Error 153 geven)" : "";
+    st.textContent = `Geladen: ${videoId}${protoNote}`;
   }
 }
 
