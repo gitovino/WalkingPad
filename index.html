@@ -104,16 +104,8 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .compact details.section{padding:8px 12px;border-radius:10px}
 .compact details.section summary{font-size:.88rem}
 .compact details.section[open] summary{margin-bottom:8px}
-.compact .yt-wrap{height:175px}
-.compact button,.compact select,.compact input[type=number],.compact input[type=text]{min-height:34px;padding:5px 9px;font-size:.88rem}
-input[type=text]{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px}
-input[type=text]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.compact button,.compact select,.compact input[type=number]{min-height:34px;padding:5px 9px;font-size:.88rem}
 canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid var(--line);border-radius:8px;display:block}
-.yt-wrap{position:relative;width:100%;height:230px;background:#0c0f11;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.yt-wrap iframe{width:100%;height:100%;border:0;display:block}
-.yt-placeholder{color:var(--muted);font-size:.85rem;padding:12px;text-align:center;display:grid;gap:8px;justify-items:center}
-.yt-ext-link{color:var(--accent);font-weight:600;text-decoration:none}
-.yt-ext-link:hover{text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){button{transition:border-color .15s,background .15s}}
 </style>
 </head>
@@ -184,23 +176,6 @@ canvas.chart-box{width:100%;height:140px;background:var(--bg);border:1px solid v
     <div style="display:grid;gap:8px">
       <div class="hint">Snelheidsverloop (km/u) tijdens deze sessie</div>
       <canvas id="speedChart" class="chart-box" width="440" height="140"></canvas>
-    </div>
-  </details>
-
-  <details id="youtubeSection" class="section extra">
-    <summary>YouTube</summary>
-    <div style="display:grid;gap:10px">
-      <div class="row" style="align-items:end">
-        <div class="field" style="flex:2;min-width:180px">
-          <label for="ytUrlInput">YouTube-link of video-ID</label>
-          <input id="ytUrlInput" type="text" placeholder="Bijv. https://youtu.be/... of dQw4w9WgXcQ">
-        </div>
-        <button id="ytLoadBtn" type="button" class="primary" style="flex:0 0 auto">Laden</button>
-      </div>
-      <div class="yt-wrap" id="ytContainer">
-        <div class="yt-placeholder" id="ytPlaceholder">Plak een YouTube-link of video-ID en klik op Laden.</div>
-      </div>
-      <p class="hint" id="ytStatus">Klap in of uit om het venster te verbergen of te tonen.</p>
     </div>
   </details>
 
@@ -307,7 +282,6 @@ let reconnectTimer = null;
 let reconnectAttempt = 0;
 
 let chartOpen = false;
-let ytOpen = false;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const hex = a => Array.from(a).map(b => b.toString(16).padStart(2,'0')).join(' ');
@@ -1010,12 +984,12 @@ if(window.matchMedia){
 
 window.addEventListener('resize', () => { if(chartOpen) drawSpeedChart(); });
 
-// --- Zwevend venster (1 kolom, inclusief 3D wandeling & schoon terugzetten) ---
+// --- Zwevend venster (1 kolom & schoon terugzetten) ---
 $('float').onclick = async () => {
   if(!('documentPictureInPicture' in window)){ showErr("Zwevend venster werkt alleen in Chrome of Edge (116+)."); return; }
   if(pipDoc) return;
   try{
-    const pip = await documentPictureInPicture.requestWindow({ width: 420, height: 640 });
+    const pip = await documentPictureInPicture.requestWindow({ width: 420, height: 420 });
     for(const ss of document.styleSheets){
       try{
         const st = pip.document.createElement('style');
@@ -1033,61 +1007,38 @@ $('float').onclick = async () => {
 
     const mainEl = document.querySelector('main');
     const panel = document.getElementById('panel');
-    const ytSec = document.getElementById('youtubeSection');
     const panelSlot = document.createComment('panel-slot');
-    const ytSlot = document.createComment('yt-slot');
 
     panel.parentNode.insertBefore(panelSlot, panel);
-    if(ytSec && ytSec.parentNode){
-      ytSec.parentNode.insertBefore(ytSlot, ytSec);
-    }
 
     mainEl.classList.add('compact-main');
     panel.classList.add('compact');
     panel.style.gridTemplateColumns = "1fr";
-    if(ytSec){
-      ytSec.classList.add('compact');
-      ytSec.style.gridColumn = "1 / -1";
-      ytSec.style.width = "100%";
-    }
 
     pip.document.body.append(panel);
-    if(ytSec) pip.document.body.append(ytSec);
 
     pipDoc = pip.document;
     pip.document.addEventListener('keydown', onKey);
-    if(ytOpen && currentYtId) renderYtIframe(currentYtId);
 
     pip.addEventListener('pagehide', () => {
       pipDoc = null;
       mainEl.classList.remove('compact-main');
       panel.classList.remove('compact');
       panel.style.gridTemplateColumns = "";
-      if(ytSec){
-        ytSec.classList.remove('compact');
-        ytSec.style.gridColumn = "";
-        ytSec.style.width = "";
-      }
 
       if(panelSlot.parentNode){
         panelSlot.parentNode.insertBefore(panel, panelSlot);
         panelSlot.remove();
       }
-      if(ytSec && ytSlot.parentNode){
-        ytSlot.parentNode.insertBefore(ytSec, ytSlot);
-        ytSlot.remove();
-      }
       renderPresetButtons();
-      if(ytOpen && currentYtId) renderYtIframe(currentYtId);
     });
   }catch(e){ showErr("Zwevend venster openen mislukt: " + e.message); }
 };
 
-// --- Live grafiek & Inklapbare YouTube ---
+// --- Live grafiek ---
 let speedHistory = [];
 let lastChartSampleTime = 0;
 let chartTimer = null;
-let currentYtId = "";
 
 function recordSpeedSample(){
   const now = Date.now();
@@ -1192,104 +1143,6 @@ if(chartDetails){
   });
 }
 
-function extractYouTubeId(raw){
-  if(!raw) return "";
-  const trimmed = raw.trim();
-  if(/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
-  try{
-    const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed);
-    if(url.hostname.includes('youtu.be')){
-      const seg = url.pathname.replace(/^\/+/, '').split('/')[0];
-      if(/^[A-Za-z0-9_-]{11}$/.test(seg)) return seg;
-    }
-    const vParam = url.searchParams.get('v');
-    if(vParam && /^[A-Za-z0-9_-]{11}$/.test(vParam)) return vParam;
-    const parts = url.pathname.split('/').filter(Boolean);
-    const embedIdx = parts.findIndex(p => p === 'embed' || p === 'shorts' || p === 'live' || p === 'v');
-    if(embedIdx !== -1 && parts[embedIdx + 1] && /^[A-Za-z0-9_-]{11}$/.test(parts[embedIdx + 1])){
-      return parts[embedIdx + 1];
-    }
-  }catch(_){}
-  const fallback = trimmed.match(/(?:v=|\/)([A-Za-z0-9_-]{11})(?:[?&/#]|$)/);
-  return fallback ? fallback[1] : "";
-}
-
-function clearYtContainer(){
-  const container = $('ytContainer');
-  if(!container) return;
-  container.innerHTML = "";
-  const ph = document.createElement('div');
-  ph.className = "yt-placeholder";
-  ph.id = "ytPlaceholder";
-  ph.textContent = "Plak een YouTube-link of video-ID en klik op Laden.";
-  container.appendChild(ph);
-}
-
-function renderYtIframe(videoId){
-  const container = $('ytContainer');
-  const st = $('ytStatus');
-  if(!container || !videoId) return;
-
-  container.innerHTML = "";
-  const iframe = document.createElement('iframe');
-  iframe.setAttribute('data-video-id', videoId);
-  iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?rel=0&playsinline=1`;
-  iframe.title = "YouTube video player";
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
-  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-  iframe.allowFullscreen = true;
-  container.appendChild(iframe);
-
-  if(st){
-    const protoNote = window.location.protocol === 'file:' ? " (let op: via file:// kan YouTube Error 153 geven)" : "";
-    st.textContent = `Geladen: ${videoId}${protoNote}`;
-  }
-}
-
-function loadYouTubeVideo(){
-  const input = $('ytUrlInput');
-  const st = $('ytStatus');
-  const id = extractYouTubeId(input ? input.value : "");
-  if(!id){
-    if(st) st.textContent = "Geen geldige YouTube-link of video-ID herkend.";
-    return;
-  }
-  currentYtId = id;
-  if(ytOpen) renderYtIframe(id);
-  else if(st) st.textContent = `Video ${id} klaar — klap YouTube open om af te spelen.`;
-}
-
-const ytLoadBtn = document.getElementById('ytLoadBtn');
-if(ytLoadBtn){
-  ytLoadBtn.addEventListener('click', loadYouTubeVideo);
-}
-const ytUrlInput = document.getElementById('ytUrlInput');
-if(ytUrlInput){
-  ytUrlInput.addEventListener('keydown', e => {
-    if(e.key === 'Enter'){
-      e.preventDefault();
-      loadYouTubeVideo();
-    }
-  });
-}
-
-const ytDetails = document.getElementById('youtubeSection');
-if(ytDetails){
-  ytDetails.addEventListener('toggle', () => {
-    ytOpen = ytDetails.open;
-    if(ytOpen){
-      if(currentYtId) renderYtIframe(currentYtId);
-    } else {
-      const container = $('ytContainer');
-      const iframe = container && container.querySelector('iframe');
-      if(iframe){
-        iframe.removeAttribute('data-video-id');
-        iframe.src = 'about:blank';
-      }
-      clearYtContainer();
-    }
-  });
-}
 </script>
 </body>
 </html>
